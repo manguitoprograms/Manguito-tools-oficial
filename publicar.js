@@ -1,0 +1,3 @@
+async function publicar(){ if(necesitaLogin())return; let u=getUser(); let tipo=document.getElementById('tipoPub').value;
+let d={nombre:u.nombres,usuario:u.usuario,titulo:document.getElementById('pTitulo').value,descripcion:document.getElementById('pDesc').value,precio:document.getElementById('pPrecio').value,telefono:document.getElementById('pTelefono').value,whatsapp:document.getElementById('pTelefono').value,ubicacion:document.getElementById('pUbic').value,pais:u.pais,foto_url:document.getElementById('pFoto').value};
+let {error}=await supabaseClient.from(tipo=='venta'?'ventas':'publicaciones').insert([d]); if(error){alert(error.message);return;} alert('¡Publicado!'); ir('index.html'); } 
