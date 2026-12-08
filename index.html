@@ -1,4 +1,59 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>🥭 Manguito Tools</title><link rel="stylesheet" href="style.css"></head>
-<body><header><b onclick="ir('index.html')">🥭 Manguito Tools</b><div id="topBtns"><button class="btn2" onclick="ir('login.html')">Iniciar Sesión</button><button class="btn" onclick="ir('registro.html')">Registrarse</button></div><div id="topUser" class="hidden">👤 <span id="nombreTop"></span> <button class="btn2" onclick="ir('perfil.html')">Mi Perfil</button></div></header>
-<div class="wrap"><div class="card hero"><h2>👋 Bienvenido a Manguito Tools</h2><p>Mira trabajos, ventas, perfiles. Para Like, Comentar o Chatear, inicia sesión.</p><div class="flex"><button class="btn" onclick="ir('publicar.html')">+ Ofrecer Trabajo</button><button class="btn2" onclick="ir('marketplace.html')">🛒 Marketplace</button><button class="btn2" onclick="ir('chat.html')">💬 Chat</button></div></div><div id="feed">Cargando...</div></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="index.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🥭 Manguito Tools</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+<b onclick="ir('index.html')">🥭 Manguito Tools</b>
+<div class="flex">
+<button class="btn2" onclick="ir('notificaciones.html')">🔔 <span id="numNoti"></span></button>
+<div id="topBtns" class="flex">
+<button class="btn2" onclick="ir('login.html')">Iniciar Sesión</button>
+<button class="btn" onclick="ir('registro.html')">Registrarse</button>
+</div>
+<div id="topUser" class="hidden flex">
+<img id="fotoTop" class="avatar" style="width:38px;height:38px" onclick="ir('perfil.html')">
+<span id="nombreTop"></span>
+<button class="btn2" onclick="ir('perfil.html')">Mi Perfil</button>
+</div>
+</div>
+</header>
+
+<div class="wrap">
+
+<!-- HERO -->
+<div class="card hero">
+<h2 style="margin:0">👋 Bienvenido a Manguito Tools</h2>
+<p>Mira trabajos, ventas y perfiles. Para dar Like, Comentar o Chatear, inicia sesión.</p>
+<div class="flex">
+<button class="btn" onclick="ir('publicar.html')">+ Ofrecer Trabajo</button>
+<button class="btn2" onclick="ir('marketplace.html')">🛒 Marketplace</button>
+<button class="btn2" onclick="ir('chat.html')">💬 Chat</button>
+</div>
+</div>
+
+<!-- BUSCADOR -->
+<div class="card">
+<input id="buscador" placeholder="🔍 Buscar trabajo, venta, usuario..." oninput="filtrar()">
+<div class="flex" style="margin-top:8px">
+<button class="btn2" onclick="filtroTodo()">Todo</button>
+<button class="btn2" onclick="filtroTipo('trabajo')">🔧 Trabajos</button>
+<button class="btn2" onclick="filtroTipo('venta')">🛒 Ventas</button>
+</div>
+</div>
+
+<!-- FEED -->
+<div id="feed">Cargando...</div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="index.js"></script>
+</body>
+</html>
