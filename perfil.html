@@ -1,4 +1,80 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Perfil</title><link rel="stylesheet" href="style.css"></head>
-<body><header><b onclick="ir('index.html')">🥭 Manguito Tools</b><button class="btn2" onclick="ir('index.html')">⬅ Inicio</button></header>
-<div class="wrap"><div class="card"><div class="flex"><div class="avatar" id="perfilAvatar" style="width:70px;height:70px;font-size:30px">C</div><div><h2 id="perfilNombre" style="margin:0">Cargando...</h2><b id="perfilUsuario">@usuario</b><br><span id="perfilUbic">📍 Ubicación</span><br><span id="perfilSeguidores">0 seguidores</span></div></div><p id="perfilBio">Biografía...</p><div class="flex" id="botonesPerfil"><button class="btn" onclick="seguir()">+ Seguir</button><button class="btn2" onclick="mensajePerfil()">💬 Mensaje</button><button class="btn2" onclick="whatsappPerfil()">📱 WhatsApp</button></div></div><div class="card"><h3>Sus trabajos</h3><div id="perfilTrabajos">Cargando...</div></div><div class="card"><h3>Sus ventas</h3><div id="perfilVentas">Cargando...</div></div></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="perfil.js"></script></body></html> 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Perfil - Manguito Tools</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+<b onclick="ir('index.html')">🥭 Manguito Tools</b>
+<button class="btn2" onclick="ir('index.html')">⬅ Inicio</button>
+</header>
+
+<div class="wrap">
+
+<!-- PORTADA + PERFIL -->
+<div class="card" style="padding:0;overflow:hidden">
+<div style="height:120px;background:linear-gradient(90deg,#06b6d4,#8b5cf6,#ec4899);position:relative">
+<img id="perfilPortada" style="width:100%;height:100%;object-fit:cover;display:none">
+</div>
+<div style="padding:16px;margin-top:-50px">
+<div class="flex">
+<img id="perfilAvatar" class="avatar" style="width:90px;height:90px;font-size:32px;border:3px solid #22d3ee" src="https://via.placeholder.com/100">
+<div>
+<h2 id="perfilNombre" style="margin:0">Cargando...</h2>
+<b id="perfilUsuario" style="color:#22d3ee">@usuario</b><br>
+<span id="perfilUbic">📍 Ubicación</span><br>
+<span id="perfilSeguidores">0 seguidores • 0 seguidos</span>
+</div>
+</div>
+<p id="perfilBio" style="margin-top:10px">Biografía...</p>
+<p id="perfilContacto" style="font-size:13px;color:#94a3b8"></p>
+
+<div class="flex" id="botonesPerfil" style="margin-top:10px">
+<button class="btn" onclick="seguir()">+ Seguir</button>
+<button class="btn2" onclick="mensajePerfil()">💬 Mensaje</button>
+<button class="btn2" onclick="whatsappPerfil()">📱 WhatsApp</button>
+</div>
+
+<button class="btn2" id="btnEditar" onclick="mostrarEditar()" style="margin-top:10px">✏️ Editar Perfil</button>
+
+<!-- EDITAR -->
+<div id="editarPerfil" class="hidden" style="margin-top:14px;background:#0f172a;padding:14px;border-radius:16px">
+<h3>✏️ Editar mi perfil</h3>
+<input id="editNombre" placeholder="Nombres">
+<input id="editApellidos" placeholder="Apellidos">
+<input id="editBio" placeholder="Tu biografía: Ej: Pintor en Trujillo, hago trabajos a domicilio">
+<input id="editDireccion" placeholder="Dirección">
+<p>Foto de perfil:</p>
+<input type="file" id="editFoto" accept="image/*">
+<p>Foto de portada:</p>
+<input type="file" id="editPortada" accept="image/*">
+<button class="btn" style="width:100%;margin-top:10px" onclick="guardarPerfil()">💾 Guardar Cambios</button>
+<button class="btn2" style="width:100%;margin-top:6px" onclick="cerrarEditar()">Cancelar</button>
+</div>
+
+</div>
+</div>
+
+<!-- TRABAJOS -->
+<div class="card">
+<h3>🔧 Sus trabajos</h3>
+<div id="perfilTrabajos">Cargando...</div>
+</div>
+
+<!-- VENTAS -->
+<div class="card">
+<h3>🛒 Sus ventas - Marketplace</h3>
+<div id="perfilVentas">Cargando...</div>
+</div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="perfil.js"></script>
+</body>
+</html>
