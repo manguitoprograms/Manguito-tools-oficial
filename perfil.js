@@ -19,23 +19,19 @@ async function cargarPerfil(){
   document.getElementById('perfilBio').innerText = data.biografia || '👋 Hola, soy ' + data.nombres + ', mira mis trabajos y ventas.';
   document.getElementById('perfilContacto').innerText = '📱 ' + (data.celular||'') + ' • ✉️ ' + (data.correo||'');
 
-  // Foto de perfil
   let avatar = document.getElementById('perfilAvatar');
   if(data.foto_perfil){
     avatar.src = data.foto_perfil;
-    avatar.innerText = '';
   } else {
     avatar.src = 'https://via.placeholder.com/100';
   }
 
-  // Portada
   if(data.foto_portada){
     let port = document.getElementById('perfilPortada');
     port.src = data.foto_portada;
     port.style.display = 'block';
   }
 
-  // Si es mi perfil, no muestro Seguir / Mensaje, muestro Editar
   let yo = getUser();
   let esMio = yo && yo.usuario === data.usuario;
   if(esMio){
@@ -43,7 +39,6 @@ async function cargarPerfil(){
     document.getElementById('btnEditar').style.display = 'block';
   } else {
     document.getElementById('btnEditar').style.display = 'none';
-    // Ver si ya lo sigo
     if(yo){
       let { data:sigo } = await supabaseClient.from('seguidores').select('*').eq('seguidor', yo.usuario).eq('seguido', data.usuario);
       if(sigo && sigo.length){
@@ -52,7 +47,6 @@ async function cargarPerfil(){
     }
   }
 
-  // Trabajos
   let { data:posts } = await supabaseClient.from('publicaciones').select('*').eq('usuario', usuario).order('creado_en',{ascending:false});
   document.getElementById('perfilTrabajos').innerHTML = (!posts||!posts.length) ? 'Aún no publica trabajos' : posts.map(p=>{
     let fotos = p.foto_url ? p.foto_url.split(',').filter(f=>f) : [];
@@ -63,7 +57,6 @@ async function cargarPerfil(){
     </div>`;
   }).join('');
 
-  // Ventas
   let { data:ventas } = await supabaseClient.from('ventas').select('*').eq('usuario', usuario).order('creado_en',{ascending:false});
   document.getElementById('perfilVentas').innerHTML = (!ventas||!ventas.length) ? 'Aún no vende nada' : ventas.map(v=>{
     let fotos = v.foto_url ? v.foto_url.split(',').filter(f=>f) : [];
@@ -73,7 +66,6 @@ async function cargarPerfil(){
     </div>`;
   }).join('');
 
-  // Seguidores / Seguidos
   let { data:segs } = await supabaseClient.from('seguidores').select('*').eq('seguido', usuario);
   let { data:seguidos } = await supabaseClient.from('seguidores').select('*').eq('seguidor', usuario);
   document.getElementById('perfilSeguidores').innerText = (segs||[]).length + ' seguidores • ' + (seguidos||[]).length + ' seguidos';
@@ -107,7 +99,6 @@ function whatsappPerfil(){
   window.open('https://wa.me/' + num);
 }
 
-// EDITAR
 function mostrarEditar(){
   document.getElementById('editarPerfil').classList.remove('hidden');
   document.getElementById('editNombre').value = perfilActual.nombres || '';
@@ -120,9 +111,14 @@ function cerrarEditar(){
 }
 
 async function subirFoto(file){
-  let nombre = Date.now() + '_' + Math.floor(Math.random()*1000) + '_' + file.name.replace(/ /g,'_');
-  let { error } = await supabaseClient.storage.from('fotos').upload(nombre, file);
-  if(error){ alert(error.message); return ''; }
+  if(!file) return '';
+  let nombre = Date.now() + '_' + Math.floor(Math.random()*9999) + '_' + file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+  let { error } = await supabaseClient.storage.from('fotos').upload(nombre, file, {
+    cacheControl: '3600',
+    upsert: true,
+    contentType: file.type || 'image/jpeg'
+  });
+  if(error){ alert('Error subiendo foto: ' + error.message); return ''; }
   let { data } = supabaseClient.storage.from('fotos').getPublicUrl(nombre);
   return data.publicUrl;
 }
@@ -149,7 +145,6 @@ async function guardarPerfil(){
 
   if(error){ alert(error.message); return; }
 
-  // Actualizar mi sesión
   let yo = getUser();
   if(yo && yo.usuario === perfilActual.usuario){
     yo.nombres = nombre; yo.apellidos = apellidos; yo.biografia = bio; yo.direccion = dir; yo.foto_perfil = foto_perfil;
