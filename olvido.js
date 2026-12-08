@@ -1,0 +1,3 @@
+async function mandarLink(){ let c=document.getElementById('oCorreo').value; let {error}=await supabaseClient.auth.resetPasswordForEmail(c,{redirectTo:window.location.href}); if(error){alert(error.message);return;} alert('¡Te mandamos un link a tu correo!'); }
+async function cambiarPass(){ let n=document.getElementById('nuevaPass').value; let {error}=await supabaseClient.auth.updateUser({password:n}); if(error){alert(error.message);return;} alert('¡Contraseña cambiada!'); ir('login.html'); }
+if(window.location.hash.includes('access_token')){ document.getElementById('box-nueva').classList.remove('hidden'); }
