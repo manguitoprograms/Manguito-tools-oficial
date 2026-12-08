@@ -1,0 +1,6 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Notificaciones</title><link rel="stylesheet" href="style.css"></head>
+<body><header><b onclick="ir('index.html')">🥭 Manguito Tools</b><button class="btn2" onclick="ir('index.html')">⬅ Inicio</button></header>
+<div class="wrap"><h2>🔔 Notificaciones</h2><div id="listaNoti">Cargando...</div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script>
+async function cargar(){ let u=getUser(); let {data}=await supabaseClient.from('notificaciones').select('*').eq('para',u.usuario).order('creado_en',{ascending:false}); document.getElementById('listaNoti').innerHTML=(data||[]).map(n=>`<div class="card"><b>@${n.de}</b> ${n.texto}</div>`).join('')||'Sin notificaciones'; await supabaseClient.from('notificaciones').update({visto:true}).eq('para',u.usuario); } cargar();
+</script></body></html>
