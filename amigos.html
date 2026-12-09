@@ -1,10 +1,74 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Amigos</title><link rel="stylesheet" href="style.css?v=99"></head><body>
-<header><img src="logo.png" class="logo" onclick="ir('index.html')"><input placeholder="🔍 Buscar amigos" oninput="buscarAmigo(this.value)"><div class="flex"><div class="topBtn" onclick="ir('index.html')">🏠</div><div class="topBtn" onclick="ir('chat.html')">💬</div><img id="topAvatar" class="avatar" onclick="ir('perfil.html')"></div></header>
-<div class="wrap" style="display:block;max-width:700px"><div class="card"><h2>👥 Sugerencias de amigos</h2><div id="lista">Cargando...</div></div><div class="card"><h2>✅ Mis amigos</h2><div id="misAmigos">Cargando...</div></div></div>
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Nexo - Amigos</title><link rel="stylesheet" href="style.css?v=99"></head><body>
+<div class="wrap" style="max-width:700px">
+<div class="flex" style="justify-content:space-between;position:sticky;top:0;background:#0a0a1a;padding:10px 0;z-index:99"><div class="logo-nexo">NEX<span>O</span> 👥</div><button class="btn2" onclick="ir('index.html')">🏠 Inicio</button></div>
+<h2 style="color:#fff;margin:10px 0">Amigos en Nexo</h2>
+<div class="flex" style="gap:8px;overflow-x:auto;white-space:nowrap"><button class="btn" id="tSug" onclick="cambiarTabA('sug')">✨ Sugerencias</button><button class="btn2" id="tSol" onclick="cambiarTabA('sol')">📩 Solicitudes <span id="badgeSol" style="background:#ff3b30;color:#fff;border-radius:50%;padding:0 6px;font-size:12px"></span></button><button class="btn2" id="tMis" onclick="cambiarTabA('mis')">👥 Mis Amigos</button></div>
+<input placeholder="Buscar personas en Nexo - Ej: Carlos" oninput="buscarA(this.value)" style="margin-top:12px">
+<div id="listaA" style="margin-top:12px">Cargando...</div>
+</div>
+<div id="modalPerfilRapido" class="hidden" style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.7);z-index:999;display:flex;align-items:center;justify-content:center;padding:12px"><div style="background:#1a1a2e;width:100%;max-width:500px;border-radius:16px;overflow:hidden;max-height:90vh;overflow:auto"><div id="rapPortada" style="height:130px;background:linear-gradient(135deg,#00e5ff,#8b5cf6,#ec4899)"></div><div style="margin-top:-35px;padding:0 16px;display:flex;gap:12px;align-items:flex-end"><img id="rapFoto" src="https://i.pravatar.cc/200" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:4px solid #1a1a2e"><div><b id="rapNombre" style="color:#fff;font-size:20px"></b><br><small id="rapUsuario" style="color:#a1a1aa"></small></div><button class="btn2" style="margin-left:auto" onclick="cerrarRapido()">✕</button></div><p id="rapBio" style="padding:0 16px;color:#e5e5e5"></p><div class="flex" style="padding:0 16px;gap:8px"><button class="btn" style="flex:1" id="rapBotonAmigo">+ Enviar solicitud</button><button class="btn2" style="flex:1" id="rapBotonChat">💬 Mensaje</button><button class="btn2" style="flex:1" onclick="verPerfilCompleto()">👁️ Ver perfil</button></div><div class="flex" style="gap:8px;padding:14px"><button class="btn2" id="rapTabFotos" onclick="cambiarRapTab('fotos')">📸 Fotos</button><button class="btn2" id="rapTabPub" onclick="cambiarRapTab('pub')">📝 Publicaciones</button><button class="btn2" id="rapTabHist" onclick="cambiarRapTab('hist')">📸 Historias</button></div><div id="rapContenido" style="padding:0 16px 16px"></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js?v=99"></script><script>
-let todos=[]; async function cargar(){ let yo=getUser(); let {data:users}=await supabaseClient.from('usuarios').select('*').order('creado_en',{ascending:false}).limit(50); todos=users||[]; let {data:amigos}=await supabaseClient.from('amigos').select('*').eq('usuario',yo?.usuario||''); let ids=(amigos||[]).map(a=>a.amigo); document.getElementById('misAmigos').innerHTML=!ids.length?'<p>Sin amigos aún</p>':todos.filter(u=>ids.includes(u.usuario)).map(u=>`<div class="flex" style="margin-bottom:10px"><img class="avatar" src="${u.foto_perfil||'https://via.placeholder.com/100'}"><div style="flex:1"><b>${u.nombres||u.usuario} ${u.apellidos||''}</b><br><small>📍 ${u.direccion||''}</small></div><button class="btn2" onclick="ir('chat.html?u=${u.usuario}')">💬 Mensaje</button></div>`).join(''); mostrar(todos.filter(u=>u.usuario!==yo?.usuario)); if(yo){let f=todos.find(u=>u.usuario===yo.usuario); if(f&&f.foto_perfil)document.getElementById('topAvatar').src=f.foto_perfil;} }
-function mostrar(lista){ document.getElementById('lista').innerHTML=!lista.length?'<p>Sin sugerencias</p>':lista.map(u=>`<div class="flex" style="margin-bottom:12px"><img class="avatar" src="${u.foto_perfil||'https://via.placeholder.com/100'}"><div style="flex:1;min-width:0"><b>${u.nombres||u.usuario} ${u.apellidos||''}</b><br><small>@${u.usuario} • 📍 ${u.direccion||'Perú'}</small><br><small>${u.bio||''}</small></div><button class="btn" onclick="agregar('${u.usuario}',this)">+ Agregar</button></div>`).join(''); }
-async function agregar(usuario,btn){ let yo=getUser();if(!yo)return ir('login.html'); let {error}=await supabaseClient.from('amigos').insert([{usuario:yo.usuario,amigo:usuario}]); if(error)return alert('Ya es tu amigo'); btn.innerText='✓ Amigo'; cargar(); }
-function buscarAmigo(q){ if(!q)return mostrar(todos); mostrar(todos.filter(u=>(u.nombres||'').toLowerCase().includes(q.toLowerCase())||u.usuario.toLowerCase().includes(q.toLowerCase()))); }
-cargar();
+var todas=[]; var solicitudes=[]; var amistades=[]; var tabA='sug'; var filtro=''; var usuarioRapido=null; var rapTab='fotos'; var yo=getUser();
+function nombreC(u){ return ((u.nombres||'')+' '+(u.apellidos||'')).trim()||u.usuario; }
+async function cargarA(){
+  var r=await supabaseClient.from('usuarios').select('*').order('creado_en',{ascending:false}); todas=(r.data||[]).filter(function(u){ return !yo || u.usuario!==yo.usuario; });
+  var rS=await supabaseClient.from('solicitudes').select('*'); solicitudes=rS.data||[];
+  var rAm=await supabaseClient.from('amistades').select('*'); amistades=rAm.data||[];
+  var pendientes=solicitudes.filter(function(s){ return s.para===(yo&&yo.usuario) && s.estado==='pendiente'; });
+  var badge=document.getElementById('badgeSol'); if(badge) badge.textContent=pendientes.length?pendientes.length:'';
+  mostrarA();
+}
+function esAmigo(usuario){ return amistades.some(function(a){ return (a.usuario1===yo.usuario&&a.usuario2===usuario)||(a.usuario1===usuario&&a.usuario2===yo.usuario); }); }
+function solicitudEnviada(usuario){ return solicitudes.some(function(s){ return s.de===yo.usuario&&s.para===usuario&&s.estado==='pendiente'; }); }
+function solicitudRecibida(usuario){ return solicitudes.find(function(s){ return s.de===usuario&&s.para===yo.usuario&&s.estado==='pendiente'; }); }
+function cambiarTabA(t){ tabA=t; ['tSug','tSol','tMis'].forEach(function(id){ document.getElementById(id).className='btn2'; }); if(t==='sug') document.getElementById('tSug').className='btn'; if(t==='sol') document.getElementById('tSol').className='btn'; if(t==='mis') document.getElementById('tMis').className='btn'; mostrarA(); }
+function mostrarA(){
+  var lista=[];
+  if(tabA==='sug'){ lista=todas.filter(function(u){ return !esAmigo(u.usuario); }); }
+  else if(tabA==='sol'){ var ids=solicitudes.filter(function(s){ return s.para===yo.usuario&&s.estado==='pendiente'; }).map(function(s){ return s.de; }); lista=todas.filter(function(u){ return ids.indexOf(u.usuario)>=0; }); }
+  else if(tabA==='mis'){ var ids2=[]; amistades.forEach(function(a){ if(a.usuario1===yo.usuario) ids2.push(a.usuario2); if(a.usuario2===yo.usuario) ids2.push(a.usuario1); }); lista=todas.filter(function(u){ return ids2.indexOf(u.usuario)>=0; }); }
+  if(filtro) lista=lista.filter(function(u){ return nombreC(u).toLowerCase().indexOf(filtro)>=0||u.usuario.toLowerCase().indexOf(filtro)>=0; });
+  var el=document.getElementById('listaA');
+  if(!lista.length){ el.innerHTML='<div class="card"><p style="color:#fff;text-align:center">'+(tabA==='sol'?'Sin solicitudes - Nadie te envió aún':tabA==='mis'?'Sin amigos aún - Envía solicitudes!':'Sin sugerencias')+'</p></div>'; return; }
+  el.innerHTML=lista.map(function(u){
+    var botones='';
+    if(esAmigo(u.usuario)){ botones='<button class="btn2" onclick="verRapido(\''+u.usuario+'\')">👁️ Ver perfil</button><button class="btn" onclick="ir(\'chat.html?u='+u.usuario+'\')">💬 Mensaje</button><button class="btn2" style="background:rgba(255,60,60,.15);color:#ff8a8a" onclick="eliminarAmigo(\''+u.usuario+'\')">❌ Eliminar</button>'; }
+    else if(solicitudRecibida(u.usuario)){ botones='<button class="btn" onclick="aceptarSol(\''+u.usuario+'\')">✅ Aceptar</button><button class="btn2" style="background:rgba(255,60,60,.15);color:#ff8a8a" onclick="rechazarSol(\''+u.usuario+'\')">❌ Rechazar</button><button class="btn2" onclick="verRapido(\''+u.usuario+'\')">👁️ Ver perfil</button>'; }
+    else if(solicitudEnviada(u.usuario)){ botones='<button class="btn2">⏳ Solicitud enviada</button><button class="btn2" onclick="cancelarSol(\''+u.usuario+'\')">Cancelar</button><button class="btn2" onclick="verRapido(\''+u.usuario+'\')">👁️ Ver perfil</button>'; }
+    else{ botones='<button class="btn" onclick="enviarSol(\''+u.usuario+'\')">+ Enviar solicitud</button><button class="btn2" onclick="verRapido(\''+u.usuario+'\')">👁️ Ver perfil</button>'; }
+    var amigosComunes=Math.floor(Math.random()*5);
+    return '<div class="card"><div class="flex" style="align-items:flex-start"><img src="'+(u.foto_perfil||'https://i.pravatar.cc/100')+'" style="width:70px;height:70px;border-radius:50%;object-fit:cover;cursor:pointer" onclick="verRapido(\''+u.usuario+'\')"><div style="flex:1"><b style="color:#fff;cursor:pointer" onclick="verRapido(\''+u.usuario+'\')">'+nombreC(u)+'</b><br><small style="color:#a1a1aa">@'+u.usuario+'</small><br><small style="color:#a1a1aa">'+amigosComunes+' amigos en común • 📍 '+(u.direccion||'Perú')+'</small><br><small style="color:#e5e5e5">'+(u.bio||'')+'</small></div></div><div class="flex" style="margin-top:10px;flex-wrap:wrap">'+botones+'</div></div>';
+  }).join('');
+}
+function buscarA(q){ filtro=q.toLowerCase(); mostrarA(); }
+async function enviarSol(usuario){ if(!yo) return ir('login.html'); var res=await supabaseClient.from('solicitudes').insert([{de:yo.usuario,para:usuario,estado:'pendiente'}]); if(res.error) return alert(res.error.message); alert('Solicitud enviada a '+usuario+' en Nexo!'); cargarA(); }
+async function cancelarSol(usuario){ await supabaseClient.from('solicitudes').delete().eq('de',yo.usuario).eq('para',usuario).eq('estado','pendiente'); cargarA(); }
+async function aceptarSol(usuario){ await supabaseClient.from('solicitudes').update({estado:'aceptado'}).eq('de',usuario).eq('para',yo.usuario); await supabaseClient.from('amistades').insert([{usuario1:yo.usuario,usuario2:usuario}]); alert('Ahora son amigos en Nexo!'); cargarA(); }
+async function rechazarSol(usuario){ await supabaseClient.from('solicitudes').update({estado:'rechazado'}).eq('de',usuario).eq('para',yo.usuario); cargarA(); }
+async function eliminarAmigo(usuario){ if(!confirm('¿Eliminar a '+usuario+' de amigos?')) return; await supabaseClient.from('amistades').delete().or('and(usuario1.eq.'+yo.usuario+',usuario2.eq.'+usuario+'),and(usuario1.eq.'+usuario+',usuario2.eq.'+yo.usuario+')'); cargarA(); }
+async function verRapido(usuario){
+  usuarioRapido=usuario; rapTab='fotos';
+  var u=todas.find(function(x){ return x.usuario===usuario; }); if(!u) return;
+  document.getElementById('rapFoto').src=u.foto_perfil||'https://i.pravatar.cc/100';
+  document.getElementById('rapNombre').innerText=nombreC(u);
+  document.getElementById('rapUsuario').innerText='@'+u.usuario;
+  document.getElementById('rapBio').innerText=(u.bio||'')+' • 📍 '+(u.direccion||'Perú')+' • 📱 '+(u.celular||'');
+  if(u.portada) document.getElementById('rapPortada').style.background='url('+u.portada+') center/cover';
+  var btn=document.getElementById('rapBotonAmigo');
+  if(esAmigo(usuario)){ btn.innerText='✅ Amigos'; btn.onclick=function(){ eliminarAmigo(usuario); cerrarRapido(); }; }
+  else if(solicitudEnviada(usuario)){ btn.innerText='⏳ Solicitud enviada'; btn.onclick=function(){ cancelarSol(usuario); }; }
+  else if(solicitudRecibida(usuario)){ btn.innerText='✅ Aceptar solicitud'; btn.onclick=function(){ aceptarSol(usuario); }; }
+  else{ btn.innerText='+ Enviar solicitud'; btn.onclick=function(){ enviarSol(usuario); }; }
+  document.getElementById('rapBotonChat').onclick=function(){ ir('chat.html?u='+usuario); };
+  var m=document.getElementById('modalPerfilRapido'); m.classList.remove('hidden'); m.style.display='flex';
+  cambiarRapTab('fotos');
+}
+function cerrarRapido(){ var m=document.getElementById('modalPerfilRapido'); m.classList.add('hidden'); m.style.display='none'; }
+function verPerfilCompleto(){ ir('perfil.html?u='+usuarioRapido); }
+async function cambiarRapTab(t){ rapTab=t; var el=document.getElementById('rapContenido'); if(!usuarioRapido) return;
+  if(t==='fotos'){ var rV=await supabaseClient.from('ventas').select('*').eq('usuario',usuarioRapido); var rP=await supabaseClient.from('publicaciones').select('*').eq('usuario',usuarioRapido); var todo=[].concat(rV.data||[],rP.data||[]).filter(function(p){ return p.foto_url; }); el.innerHTML=todo.length?'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+todo.map(function(p){ return '<img src="'+p.foto_url.split(',')[0]+'" style="width:100%;height:120px;object-fit:cover;border-radius:12px" onclick="window.open(\''+p.foto_url.split(',')[0]+'\')">'; }).join('')+'</div>':'<p style="color:#a1a1aa">Sin fotos aún</p>'; }
+  else if(t==='pub'){ var rV2=await supabaseClient.from('ventas').select('*').eq('usuario',usuarioRapido).order('creado_en',{ascending:false}); var rP2=await supabaseClient.from('publicaciones').select('*').eq('usuario',usuarioRapido).order('creado_en',{ascending:false}); var todo2=[].concat(rV2.data||[],rP2.data||[]); el.innerHTML=todo2.length?todo2.map(function(p){ return '<div style="background:rgba(255,255,255,.05);border-radius:12px;padding:10px;margin-bottom:8px"><b style="color:#fff">'+(p.titulo||'')+'</b><br><span style="color:#e5e5e5">'+(p.descripcion||'')+'</span><br><span style="color:#00e5ff">'+(p.precio||'')+'</span></div>'; }).join(''):'<p style="color:#a1a1aa">Sin publicaciones aún</p>'; }
+  else if(t==='hist'){ var rH=await supabaseClient.from('historias').select('*').eq('usuario',usuarioRapido).order('creado_en',{ascending:false}).limit(6); var hist=rH.data||[]; el.innerHTML=hist.length?'<div style="display:flex;gap:8px;overflow-x:auto">'+hist.map(function(h){ return '<div style="text-align:center;flex-shrink:0;cursor:pointer" onclick="ir(\'index.html\')"><img src="'+(h.foto_url||'https://via.placeholder.com/100')+'" style="width:70px;height:110px;object-fit:cover;border-radius:12px"><br><small style="color:#a1a1aa">'+(h.texto||'').slice(0,20)+'</small></div>'; }).join('')+'</div>':'<p style="color:#a1a1aa">Sin historias aún</p>'; }
+}
+cargarA();
 </script></body></html>
