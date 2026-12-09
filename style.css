@@ -1,27 +1,28 @@
 *{box-sizing:border-box}
 body{margin:0;background:#f0f2f5;font-family:Arial,sans-serif;color:#050505}
 header{position:sticky;top:0;z-index:99;background:#fff;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;box-shadow:0 1px 8px rgba(0,0,0,.15)}
-.logo{height:40px;cursor:pointer}
+.logo{height:40px;width:auto;cursor:pointer;filter:drop-shadow(0 0 8px #22d3ee)}
 header input{border:none;background:#f0f2f5;border-radius:20px;padding:9px 14px;width:240px;outline:none}
-.topBtn{width:40px;height:40px;border-radius:50%;background:#f0f2f5;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px}
+.topBtn{width:40px;height:40px;border-radius:50%;background:#f0f2f5;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;position:relative;flex-shrink:0}
+.topBtn b{position:absolute;top:-4px;right:-4px;background:red;color:#fff;font-size:11px;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center}
 .wrap{display:flex;max-width:1200px;margin:0 auto;gap:16px;padding:12px}
 .sidebar{width:280px;position:sticky;top:68px;height:fit-content}
 .sidebar div{padding:10px;border-radius:10px;cursor:pointer;font-weight:600}
 .sidebar div:hover{background:#e4e6eb}
-.feed{flex:1;max-width:600px}
+.feed{flex:1;max-width:600px;min-width:0}
 .right{width:280px;position:sticky;top:68px;height:fit-content}
 .card{background:#fff;border-radius:10px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.1)}
-.avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;cursor:pointer}
+.avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;cursor:pointer;flex-shrink:0}
 .stories{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
 .story{min-width:110px;height:190px;border-radius:10px;position:relative;overflow:hidden;cursor:pointer;background:#ddd;flex-shrink:0}
 .story img{width:100%;height:100%;object-fit:cover}
 .story b{position:absolute;bottom:8px;left:8px;color:#fff;font-size:12px;text-shadow:0 1px 4px #000}
 .story .avatar{position:absolute;top:8px;left:8px;border:3px solid #1877f2;width:36px;height:36px}
-input,textarea,select{width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;margin-top:8px;outline:none}
-.btn{background:#1877f2;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:700;cursor:pointer}
-.btn2{background:#e4e6eb;border:none;padding:10px;border-radius:8px;font-weight:700;cursor:pointer}
+input,textarea,select{width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;margin-top:8px;outline:none;font-family:Arial,sans-serif}
+.btn{background:#1877f2;color:#fff;border:none;padding:10px 16px;border-radius:8px;font-weight:700;cursor:pointer}
+.btn2{background:#e4e6eb;border:none;padding:10px 14px;border-radius:8px;font-weight:700;cursor:pointer;color:#050505}
 .badge{background:#e7f3ff;color:#1877f2;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700}
-.hidden{display:none}
+.hidden{display:none !important}
 .flex{display:flex;gap:8px;align-items:center}
 .postImg{width:100%;border-radius:10px;margin-top:10px;object-fit:cover;max-height:500px}
 .likeBtn{flex:1;text-align:center;padding:8px;border-radius:8px;cursor:pointer;font-weight:600;color:#65676b}
@@ -32,4 +33,18 @@ input,textarea,select{width:100%;padding:10px;border:1px solid #ddd;border-radiu
 .chatItem.activo{background:#e7f3ff}
 .reelCard{background:#000;color:#fff;border-radius:14px;overflow:hidden;margin-bottom:12px;position:relative}
 .reelCard video{width:100%;max-height:600px}
-@media(max-width:900px){.sidebar,.right{display:none}.wrap{padding:6px}header input{display:none}}
+
+/* CHAT EN CELULAR - COMO MESSENGER */
+@media(max-width:900px){
+  .sidebar,.right{display:none}
+  .wrap{padding:6px}
+  header input{display:none}
+  .logo{height:32px}
+}
+@media(max-width:700px){
+  .wrap{flex-direction:column !important;height:auto !important}
+  .wrap .card:first-child{width:100% !important;max-height:220px}
+  .wrap .card:last-child{width:100% !important;height:70vh !important}
+  .story{min-width:90px;height:150px}
+  .feed{max-width:100%}
+         }
