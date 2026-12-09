@@ -1,3 +1,90 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Publicar</title><link rel="stylesheet" href="style.css"></head>
-<body><div class="wrap"><div class="card"><h2>Publicar</h2><select id="tipoPub"><option value="trabajo">Ofrecer Trabajo</option><option value="venta">Vender - Marketplace</option></select><input id="pTitulo" placeholder="Título: Ej: Pintor, Vendo moto"><textarea id="pDesc" placeholder="¿Qué ofreces? ¿Qué vendes?"></textarea><input id="pPrecio" placeholder="Precio si es venta Ej: S/ 500"><input id="pTelefono" placeholder="Teléfono / WhatsApp"><input id="pUbic" placeholder="Ubicación"><input id="pFoto" placeholder="Link de foto (opcional)"><button class="btn" style="width:100%" onclick="publicar()">Publicar Ahora</button></div></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="publicar.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Crear publicación</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><img src="logo.png" class="logo" onclick="ir('index.html')"><div class="flex"><div class="topBtn" onclick="ir('index.html')">✕</div></div></header>
+
+<div class="wrap" style="display:block;max-width:600px">
+<div class="card">
+<h2 style="text-align:center;border-bottom:1px solid #eee;padding-bottom:10px">Crear publicación</h2>
+
+<div class="flex">
+<img id="miAvatar" class="avatar" style="width:48px;height:48px">
+<div><b id="miNombre">Yo</b><br><small>🌎 Público • 📍 <span id="miUbi">Ubicación</span></small></div>
+</div>
+
+<!-- COMO FACEBOOK: ¿QUE ESTAS PENSANDO? -->
+<textarea id="pTexto" placeholder="¿Qué estás pensando?" style="border:none;font-size:20px;min-height:100px;resize:none" oninput="vistaPrevia()"></textarea>
+
+<!-- VISTA PREVIA DE FOTO -->
+<img id="previewFoto" style="width:100%;border-radius:10px;display:none;margin-top:10px">
+
+<!-- DONDE VA LA UBICACION -->
+<input id="pUbic" placeholder="📍 ¿Dónde es? Ej: Trujillo, Lima, Chiclayo">
+<select id="pTipo">
+<option value="trabajo">🧑‍🔧 Es un Trabajo</option>
+<option value="venta">🛒 Es una Venta - Marketplace</option>
+<option value="publicacion">📝 Solo Publicación</option>
+</select>
+<input id="pPrecio" placeholder="💰 Precio (solo si es venta) Ej: S/ 50" class="hidden">
+
+<div style="border:1px solid #ddd;border-radius:10px;padding:10px;margin-top:10px">
+<b>Agregar a tu publicación</b>
+<div class="flex" style="margin-top:8px">
+<button class="btn2" onclick="document.getElementById('pFoto').click()">📷 Foto / Video</button>
+<button class="btn2" onclick="document.getElementById('pFoto').click()">😊 Sentimiento</button>
+<button class="btn2" onclick="document.getElementById('pUbic').focus()">📍 Ubicación</button>
+</div>
+<input type="file" id="pFoto" class="hidden">
+</div>
+
+<button class="btn" style="width:100%;margin-top:12px;padding:14px;font-size:16px" onclick="publicar()">Publicar</button>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script>
+<script>
+let yo = getUser();
+if(!yo) ir('login.html');
+else {
+  document.getElementById('miNombre').innerText = yo.nombres || yo.usuario;
+  document.getElementById('miUbi').innerText = yo.direccion || 'Perú';
+  if(yo.foto_perfil) document.getElementById('miAvatar').src = yo.foto_perfil;
+  document.getElementById('pUbic').value = yo.direccion || '';
+}
+document.getElementById('pTipo').addEventListener('change', function(){
+  document.getElementById('pPrecio').classList.toggle('hidden', this.value!=='venta');
+});
+document.getElementById('pFoto').addEventListener('change', function(){
+  let f=this.files[0]; if(!f) return;
+  let img=document.getElementById('previewFoto');
+  img.src=URL.createObjectURL(f); img.style.display='block';
+});
+function vistaPrevia(){}
+async function subirArchivo(file){
+  let nombre=Date.now()+'_'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+  let { error } = await supabaseClient.storage.from('fotos').upload(nombre, file, {upsert:true});
+  if(error){ alert(error.message); return ''; }
+  let { data } = supabaseClient.storage.from('fotos').getPublicUrl(nombre);
+  return data.publicUrl;
+}
+async function publicar(){
+  let texto=document.getElementById('pTexto').value.trim();
+  let ubic=document.getElementById('pUbic').value.trim();
+  let tipo=document.getElementById('pTipo').value;
+  let precio=document.getElementById('pPrecio').value;
+  let f=document.getElementById('pFoto').files[0];
+  if(!texto && !f) return alert('Escribe algo o sube una foto');
+  let foto_url='';
+  if(f) foto_url=await subirArchivo(f);
+  if(tipo==='venta'){
+    let { error } = await supabaseClient.from('ventas').insert([{usuario:yo.usuario, titulo:texto.split('\n')[0].slice(0,60)||'Venta', descripcion:texto, foto_url, precio, ubicacion:ubic}]);
+    if(error) return alert(error.message);
+  } else {
+    let { error } = await supabaseClient.from('publicaciones').insert([{usuario:yo.usuario, titulo:texto.split('\n')[0].slice(0,60)||'Publicación', descripcion:texto, foto_url, ubicacion:ubic, tipo}]);
+    if(error) return alert(error.message);
+  }
+  alert('¡Publicado!'); ir('index.html');
+}
+</script>
+</body></html>
