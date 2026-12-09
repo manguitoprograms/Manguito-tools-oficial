@@ -3,52 +3,61 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🥭 Manguito Tools</title>
+<title>Manguito Red - Red Social</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <header>
-<b onclick="ir('index.html')">🥭 Manguito Tools</b>
+<img src="logo.png" class="logo" onclick="ir('index.html')">
+<input placeholder="🔍 Buscar en Manguito Red" oninput="buscar(this.value)">
 <div class="flex">
-<button class="btn2" onclick="ir('notificaciones.html')">🔔 <span id="numNoti"></span></button>
-<div id="topBtns" class="flex">
-<button class="btn2" onclick="ir('login.html')">Iniciar Sesión</button>
-<button class="btn" onclick="ir('registro.html')">Registrarse</button>
-</div>
-<div id="topUser" class="hidden flex">
-<img id="fotoTop" class="avatar" style="width:38px;height:38px" onclick="ir('perfil.html')">
-<span id="nombreTop"></span>
-<button class="btn2" onclick="ir('perfil.html')">Mi Perfil</button>
-</div>
+<div class="topBtn" onclick="ir('index.html')">🏠</div>
+<div class="topBtn" onclick="ir('chat.html')">💬<b id="msgBadge" class="hidden">1</b></div>
+<div class="topBtn" onclick="ir('notificaciones.html')">🔔<b id="notiBadge" class="hidden">1</b></div>
+<img id="topAvatar" class="avatar" onclick="ir('perfil.html')" src="https://via.placeholder.com/100">
 </div>
 </header>
 
 <div class="wrap">
-
-<!-- HERO -->
-<div class="card hero">
-<h2 style="margin:0">👋 Bienvenido a Manguito Tools</h2>
-<p>Mira trabajos, ventas y perfiles. Para dar Like, Comentar o Chatear, inicia sesión.</p>
-<div class="flex">
-<button class="btn" onclick="ir('publicar.html')">+ Ofrecer Trabajo</button>
-<button class="btn2" onclick="ir('marketplace.html')">🛒 Marketplace</button>
-<button class="btn2" onclick="ir('chat.html')">💬 Chat</button>
-</div>
+<!-- IZQUIERDA COMO FACEBOOK -->
+<div class="sidebar">
+<div onclick="ir('perfil.html')">👤 Mi Perfil</div>
+<div onclick="ir('chat.html')">💬 Messenger - Mensajes</div>
+<div onclick="ir('marketplace.html')">🛒 Marketplace</div>
+<div onclick="ir('index.html')">🧑‍🔧 Trabajos</div>
+<div onclick="ir('perfil.html')">⭐ Guardados</div>
+<div onclick="ir('login.html')">⚙️ Configuración</div>
 </div>
 
-<!-- BUSCADOR -->
+<!-- CENTRO FEED -->
+<div class="feed">
+<!-- HISTORIAS COMO INSTAGRAM -->
 <div class="card">
-<input id="buscador" placeholder="🔍 Buscar trabajo, venta, usuario..." oninput="filtrar()">
-<div class="flex" style="margin-top:8px">
-<button class="btn2" onclick="filtroTodo()">Todo</button>
-<button class="btn2" onclick="filtroTipo('trabajo')">🔧 Trabajos</button>
-<button class="btn2" onclick="filtroTipo('venta')">🛒 Ventas</button>
+<div class="stories" id="stories">Cargando historias...</div>
+</div>
+
+<!-- PUBLICAR COMO FACEBOOK -->
+<div class="card">
+<div class="flex">
+<img id="miAvatar" class="avatar" onclick="ir('perfil.html')">
+<input placeholder="¿Qué estás pensando?" onclick="ir('publicar.html')" readonly style="background:#f0f2f5;border-radius:20px;cursor:pointer">
+</div>
+<div class="flex" style="margin-top:10px;border-top:1px solid #eee;padding-top:10px">
+<div class="likeBtn" onclick="ir('publicar.html')">📷 Foto / Video</div>
+<div class="likeBtn" onclick="ir('publicar.html')">🧑‍🔧 Trabajo</div>
+<div class="likeBtn" onclick="ir('marketplace.html')">🛒 Vender</div>
 </div>
 </div>
 
-<!-- FEED -->
 <div id="feed">Cargando...</div>
+</div>
+
+<!-- DERECHA COMO TWITTER -->
+<div class="right">
+<div class="card"><h3>Tendencias en Manguito</h3><p>#PintorTrujillo<br>#AlbañilLima<br>#SeVendeMoto<br>#TrabajosPeru</p></div>
+<div class="card"><h3>Contactos - Messenger</h3><div id="contactos">Cargando...</div></div>
+</div>
 
 </div>
 
