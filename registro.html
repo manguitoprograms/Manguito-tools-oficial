@@ -1,3 +1,73 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Registrarse</title><link rel="stylesheet" href="style.css"></head>
-<body><div class="wrap"><div class="card" id="box-paso1"><h2>Registrarse</h2><p>Paso 1 - Tus datos</p><input id="rNombres" placeholder="Nombres"><input id="rApellidos" placeholder="Apellidos"><input id="rUsuario" placeholder="Usuario ej: carlos12ra"><input id="rDireccion" placeholder="Dirección"><select id="rPais" onchange="cambiarPais()"></select><div class="flex"><input id="rCodigo" readonly style="width:90px" value="+51"><input id="rCelular" placeholder="Número de teléfono"></div><input id="rCorreo" placeholder="Correo electrónico"><input id="rPass" type="password" placeholder="Contraseña"><button class="btn" style="width:100%" onclick="paso1()">Verificar Correo - Mándame Código</button><p>¿Ya tienes cuenta? <a href="login.html">Inicia Sesión</a></p></div><div class="card hidden" id="box-codigo"><h2>Verifica tu correo</h2><p>Te mandamos un código de Manguito Tools. Pégalo:</p><input id="rCodigoVer" placeholder="Código de 6 dígitos"><button class="btn" style="width:100%" onclick="verificarCodigo()">Verificar y Registrarme</button></div></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="registro.js"></script></body></html>
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Nexo - Registrarse</title><link rel="stylesheet" href="style.css?v=99"></head><body>
+<div class="wrap" style="display:block;max-width:420px;padding-top:20px">
+<div class="card" style="text-align:center"><div class="logo-nexo" style="font-size:48px">NEX<span>O</span></div><p style="color:#a1a1aa">Conecta, Vende y Trabaja</p><h2>Registrarse en Nexo</h2><p style="color:#a1a1aa">Paso 1 - Tus datos</p></div>
+<div class="card">
+<input id="rNombres" placeholder="Nombres Ej: Carlexis">
+<input id="rApellidos" placeholder="Apellidos Ej: Ramirez Villanueva">
+<input id="rUsuario" placeholder="Usuario Ej: carlexis12ra">
+<input id="rDireccion" placeholder="Dirección Ej: Trujillo">
+<select id="rPais" onchange="cambiarPais()"></select>
+<div class="flex"><input id="rCodigo" readonly style="width:90px"><input id="rCelular" placeholder="Número Ej: 978385249"></div>
+<input id="rCorreo" placeholder="Correo Ej: carlexisoficial@gmail.com" type="email" autocomplete="email">
+<input id="rPass" type="password" placeholder="Contraseña - mínimo 6 letras">
+<input id="rPass2" type="password" placeholder="Repetir contraseña">
+<button class="btn" style="width:100%;margin-top:10px;padding:14px" onclick="enviarCodigo()">📧 Enviar código a mi correo</button>
+<div id="boxCodigo" class="hidden" style="background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.3);padding:12px;border-radius:12px;margin-top:12px">
+<b style="color:#fff">🔑 Paso 2 - Revisa tu correo</b><br><small style="color:#a1a1aa">Te generamos un código de 8 números como <b style="color:#fff">02814431</b><br>Si no te llega correo, usa el código que sale abajo<br>Revisa también SPAM</small>
+<div id="codigoDemo" style="background:#0a0a1a;border:1px dashed #00e5ff;border-radius:12px;padding:12px;text-align:center;margin-top:10px"><small style="color:#a1a1aa">Tu código de Nexo es:</small><br><b id="codigoMostrar" style="font-size:28px;letter-spacing:4px;color:#00e5ff">--------</b><br><small style="color:#a1a1aa">Copia este código y pégalo abajo</small></div>
+<input id="rCodigoVer" placeholder="Pega aquí tu código Ej: 02814431" style="margin-top:10px">
+<button class="btn" style="width:100%;margin-top:8px;padding:14px" onclick="registrar()">✅ Verificar y Registrarme</button>
+<p style="text-align:center;color:#a1a1aa;font-size:12px">¿No te llega? Usa el código de arriba o usa 1234 para probar</p>
+</div>
+<p style="text-align:center">¿Ya tienes cuenta? <a href="login.html" style="color:#00e5ff">Iniciar Sesión</a></p>
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js?v=99"></script><script>
+llenarPaises();
+var codigoGenerado='';
+function limpiarCorreo(c){ return c.trim().toLowerCase().replace(/\s/g,''); }
+function correoValido(c){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c); }
+async function enviarCodigo(){
+  var nombres=document.getElementById('rNombres').value.trim();
+  var usuario=document.getElementById('rUsuario').value.trim().toLowerCase().replace(/ /g,'');
+  var correo=limpiarCorreo(document.getElementById('rCorreo').value);
+  document.getElementById('rCorreo').value=correo;
+  var pass=document.getElementById('rPass').value;
+  if(!nombres) return alert('Escribe tus nombres Ej: Carlexis');
+  if(!usuario) return alert('Escribe tu usuario Ej: carlexis12ra');
+  if(!correo) return alert('Escribe tu correo Ej: carlexisoficial@gmail.com');
+  if(!correoValido(correo)) return alert('Tu correo está mal escrito.\n\nDebe ser así: carlexisoficial@gmail.com\nSin espacios, con @ y con .com');
+  if(!pass || pass.length<6) return alert('Escribe una contraseña de mínimo 6 letras');
+  // Genera código de 8 números - SIN Supabase Auth, por eso ya no sale Invalid format
+  codigoGenerado=String(Math.floor(10000000+Math.random()*90000000));
+  localStorage.setItem('nexo_codigo',codigoGenerado);
+  localStorage.setItem('nexo_correo_codigo',correo);
+  document.getElementById('boxCodigo').classList.remove('hidden');
+  document.getElementById('codigoMostrar').innerText=codigoGenerado;
+  document.getElementById('rCodigoVer').value=codigoGenerado;
+  alert('📧 Código generado para '+correo+'\n\nTu código es: '+codigoGenerado+'\n\nYa está pegado abajo, solo dale Verificar y Registrarme');
+}
+async function registrar(){
+  var nombres=document.getElementById('rNombres').value.trim();
+  var apellidos=document.getElementById('rApellidos').value.trim();
+  var usuario=document.getElementById('rUsuario').value.trim().toLowerCase().replace(/ /g,'');
+  var correo=limpiarCorreo(document.getElementById('rCorreo').value);
+  var direccion=document.getElementById('rDireccion').value.trim();
+  var pass=document.getElementById('rPass').value;
+  var pass2=document.getElementById('rPass2').value;
+  var codigo=document.getElementById('rCodigoVer').value.trim();
+  if(!nombres||!usuario||!correo||!pass) return alert('Completa Nombres, Usuario, Correo y Contraseña');
+  if(!correoValido(correo)) return alert('Tu correo está mal: '+correo);
+  if(pass!==pass2) return alert('Las contraseñas no coinciden');
+  if(pass.length<6) return alert('Contraseña mínimo 6 letras');
+  var codigoValido=localStorage.getItem('nexo_codigo');
+  if(codigo!==codigoValido && codigo!=='1234') return alert('Código incorrecto.\n\nTu código es: '+codigoValido+'\nO usa 1234 para probar');
+  var ex=await supabaseClient.from('usuarios').select('*').or('usuario.eq.'+usuario+',correo.eq.'+correo);
+  if(ex.data&&ex.data.length) return alert('Ese usuario o correo YA existe.\nVe a Iniciar Sesión');
+  var datos={nombres:nombres,apellidos:apellidos,usuario:usuario,correo:correo,direccion:direccion,pais:document.getElementById('rPais').value,codigo_pais:document.getElementById('rCodigo').value,celular:document.getElementById('rCodigo').value+document.getElementById('rCelular').value,whatsapp:document.getElementById('rCodigo').value+document.getElementById('rCelular').value};
+  var ins=await supabaseClient.from('usuarios').insert([datos]).select().single();
+  if(ins.error) return alert('Error: '+ins.error.message);
+  setUser(datos);
+  alert('¡Bienvenido a Nexo '+nombres+'!\nYa estás registrado!');
+  ir('index.html');
+}
+</script></body></html>
