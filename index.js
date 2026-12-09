@@ -1,127 +1,82 @@
-let todasPubs = [];
-let filtroActual = 'todo';
-let textoBuscar = '';
-
-async function cargar(){
-  let u = getUser();
-  if(u){
-    document.getElementById('topBtns').classList.add('hidden');
-    document.getElementById('topUser').classList.remove('hidden');
-    document.getElementById('nombreTop').innerText = '@' + u.usuario;
-    let foto = document.getElementById('fotoTop');
-    if(u.foto_perfil) foto.src = u.foto_perfil;
-    else foto.src = 'https://via.placeholder.com/100';
-    cargarNoti();
+let usuariosMap = {};
+async function cargarTodo(){
+  let { data:users } = await supabaseClient.from('usuarios').select('*');
+  (users||[]).forEach(u=> usuariosMap[u.usuario]=u);
+  let yo = getUser();
+  if(yo && usuariosMap[yo.usuario]){
+    document.getElementById('topAvatar').src = usuariosMap[yo.usuario].foto_perfil||'https://via.placeholder.com/100';
+    document.getElementById('miAvatar').src = usuariosMap[yo.usuario].foto_perfil||'https://via.placeholder.com/100';
   }
 
-  // Traer trabajos + ventas juntos
-  let { data:trabajos } = await supabaseClient.from('publicaciones').select('*').order('creado_en',{ascending:false});
-  let { data:ventas } = await supabaseClient.from('ventas').select('*').order('creado_en',{ascending:false});
+  // HISTORIAS
+  let { data:hist } = await supabaseClient.from('historias').select('*').order('creado_en',{ascending:false}).limit(20);
+  document.getElementById('stories').innerHTML = (!hist||!hist.length) ? 'Sin historias - Sé el primero' : hist.map(h=>{
+    let u = usuariosMap[h.usuario]||{};
+    return `<div class="story" onclick="verHistoria(${h.id})"><img src="${h.foto_url||u.foto_perfil||'https://via.placeholder.com/200'}"><img class="avatar" src="${u.foto_perfil||'https://via.placeholder.com/100'}"><b>${u.nombres||h.usuario}</b></div>`;
+  }).join('');
 
-  let lista = [];
-  (trabajos||[]).forEach(p=> lista.push({...p, tipo:'trabajo'}));
-  (ventas||[]).forEach(v=> lista.push({...v, tipo:'venta'}));
+  // CONTACTOS MESSENGER
+  document.getElementById('contactos').innerHTML = (users||[]).slice(0,8).map(u=>`<div class="flex" style="margin-bottom:10px;cursor:pointer" onclick="ir('chat.html?u=${u.usuario}')"><img class="avatar" src="${u.foto_perfil||'https://via.placeholder.com/100'}"><b>${u.nombres||u.usuario}</b></div>`).join('');
 
-  // Ordenar por fecha
-  lista.sort((a,b)=> new Date(b.creado_en) - new Date(a.creado_en));
-  todasPubs = lista;
-  mostrarFeed();
-  cargarComentarios();
-}
+  // FEED - TRABAJOS + VENTAS JUNTOS
+  let { data:posts } = await supabaseClient.from('publicaciones').select('*').order('creado_en',{ascending:false}).limit(30);
+  let { data:ventas } = await supabaseClient.from('ventas').select('*').order('creado_en',{ascending:false}).limit(30);
+  let todo = [];
+  (posts||[]).forEach(p=> todo.push({...p, _tipo:'trabajo'}));
+  (ventas||[]).forEach(v=> todo.push({...v, _tipo:'venta'}));
+  todo.sort((a,b)=> new Date(b.creado_en)-new Date(a.creado_en));
 
-function mostrarFeed(){
-  let feed = document.getElementById('feed');
-  let lista = todasPubs.filter(p=>{
-    if(filtroActual!=='todo' && p.tipo!==filtroActual) return false;
-    if(textoBuscar){
-      let t = (p.titulo+' '+p.descripcion+' '+p.usuario+' '+p.ubicacion).toLowerCase();
-      if(!t.includes(textoBuscar)) return false;
-    }
-    return true;
-  });
-
-  if(!lista.length){
-    feed.innerHTML = '<div class="card">No hay nada todavía. ¡Sé el primero en publicar!</div>';
-    return;
-  }
-
-  feed.innerHTML = lista.map(p=>{
+  document.getElementById('feed').innerHTML = !todo.length ? 'Sin publicaciones' : todo.map(p=>{
+    let u = usuariosMap[p.usuario]||{};
     let fotos = p.foto_url ? p.foto_url.split(',').filter(f=>f) : [];
-    let fotosHtml = fotos.map(f=>`<img class="post" src="${f}" onclick="window.open('${f}')">`).join('');
-    let etiqueta = p.tipo=='venta' ? `🛒 Venta - <span class="badge">${p.precio||''}</span>` : `🔧 Trabajo`;
     return `<div class="card">
-      <div class="flex">
-        <img class="avatar" src="${p.foto_perfil||'https://via.placeholder.com/100'}" onclick="ir('perfil.html?u=${p.usuario}')">
-        <div><b>${p.nombre||''} @${p.usuario}</b><br><small>📍 ${p.ubicacion||''} ${p.pais||''} • ${etiqueta}</small></div>
+      <div class="flex"><img class="avatar" src="${u.foto_perfil||'https://via.placeholder.com/100'}" onclick="ir('perfil.html?u=${p.usuario}')"><div><b onclick="ir('perfil.html?u=${p.usuario}')" style="cursor:pointer">${u.nombres||p.usuario} ${u.apellidos||''}</b><br><small>@${p.usuario} • 📍 ${p.ubicacion||p.direccion||''} • ${p._tipo==='venta'?'🛒 Venta':'🧑‍🔧 Trabajo'}</small></div></div>
+      <p><b>${p.titulo}</b><br>${p.descripcion||''}</p>
+      ${p.precio?`<span class="badge">💰 ${p.precio}</span>`:''}
+      ${fotos.map(f=>`<img class="postImg" src="${f}" onclick="window.open('${f}')">`).join('')}
+      <div class="flex" style="border-top:1px solid #eee;margin-top:10px;padding-top:8px">
+        <div class="likeBtn" onclick="darLike(${p.id},'${p._tipo}',this)">👍 Me gusta</div>
+        <div class="likeBtn" onclick="verComentarios(${p.id},'${p._tipo}')">💬 Comentar</div>
+        <div class="likeBtn" onclick="compartir(${p.id},'${p._tipo}')">↗️ Compartir</div>
+        <div class="likeBtn" onclick="ir('chat.html?u=${p.usuario}')">💬 Mensaje</div>
       </div>
-      <h3>${p.titulo||''}</h3>
-      <p>${p.descripcion||''}</p>
-      ${fotosHtml}
-      <div class="flex" style="margin-top:10px">
-        <button class="btn2" onclick="darLike('${p.id}','${p.tipo}')">❤️ Like</button>
-        <button class="btn2" onclick="verLikes('${p.id}','${p.tipo}')">👀 Ver Likes</button>
-        <button class="btn2" onclick="comentar('${p.id}','${p.tipo}')">💬 Comentar</button>
-        <button class="btn2" onclick="ir('perfil.html?u=${p.usuario}')">👤 Perfil</button>
-        ${p.tipo=='venta' ? `<button class="btn2" onclick="window.open('https://wa.me/${(p.whatsapp||'').replace(/[^0-9]/g,'')}')">📱 WhatsApp</button>` : ''}
-      </div>
-      <div id="com-${p.tipo}-${p.id}" style="margin-top:8px"></div>
+      <div id="com-${p._tipo}-${p.id}" class="hidden"><input placeholder="Escribe un comentario..." onkeydown="if(event.key==='Enter') comentar(${p.id},'${p._tipo}',this)"><div id="lista-com-${p._tipo}-${p.id}"></div></div>
     </div>`;
   }).join('');
 }
-
-async function cargarComentarios(){
-  let { data:c } = await supabaseClient.from('comentarios').select('*').order('creado_en',{ascending:false}).limit(50);
-  if(!c) return;
-  c.forEach(x=>{
-    let el = document.getElementById('com-trabajo-'+x.publicacion_id) || document.getElementById('com-venta-'+x.publicacion_id);
-    if(el) el.innerHTML += `<div style="font-size:13px;margin-top:6px;background:#0f172a;padding:8px;border-radius:10px"><b>@${x.usuario}:</b> ${x.comentario}</div>`;
-  });
+async function verHistoria(id){
+  let { data:h } = await supabaseClient.from('historias').select('*').eq('id', id).single();
+  if(!h) return;
+  let { data:likes } = await supabaseClient.from('historia_likes').select('*').eq('historia_id', id);
+  let ya = (likes||[]).some(l=> l.usuario===getUser()?.usuario);
+  let r = confirm(`Historia de @${h.usuario}\n${h.texto||''}\n\n❤️ Likes: ${(likes||[]).length}\n\n¿Darle Like a la historia? OK = Like`);
+  if(r && !ya && getUser()) await supabaseClient.from('historia_likes').insert([{historia_id:id, usuario:getUser().usuario}]);
+  if(h.foto_url) window.open(h.foto_url);
 }
-
-async function darLike(id, tipo){
+async function darLike(id, tipo, el){
   if(necesitaLogin()) return;
-  let tabla = tipo=='venta' ? 'ventas' : 'publicaciones';
-  await supabaseClient.from('likes').insert([{ publicacion_id:id, usuario:getUser().usuario }]);
-  // Notificación
-  let { data:pub } = await supabaseClient.from(tabla).select('*').eq('id', id).single();
-  if(pub && pub.usuario !== getUser().usuario){
-    await supabaseClient.from('notificaciones').insert([{ para:pub.usuario, de:getUser().usuario, texto:'le dio Like a tu publicación: '+pub.titulo, tipo:'like' }]);
-  }
-  alert('❤️ Like dado');
+  el.classList.toggle('activo'); el.innerText = el.classList.contains('activo') ? '👍 Me gusta ✓' : '👍 Me gusta';
+  await supabaseClient.from('likes').insert([{usuario:getUser().usuario, publicacion_id:id, tipo}]);
 }
-
-async function verLikes(id, tipo){
-  let { data } = await supabaseClient.from('likes').select('*').eq('publicacion_id', id);
-  if(!data || !data.length){ alert('Aún nadie dio Like'); return; }
-  alert('❤️ Likes de:\n' + data.map(l=>'@'+l.usuario).join('\n'));
+async function verComentarios(id, tipo){
+  let box = document.getElementById(`com-${tipo}-${id}`); box.classList.toggle('hidden');
+  let { data } = await supabaseClient.from('comentarios').select('*').eq('publicacion_id', id).order('creado_en',{ascending:false});
+  document.getElementById(`lista-com-${tipo}-${id}`).innerHTML = (!data||!data.length) ? 'Sin comentarios' : data.map(c=>`<div style="background:#f0f2f5;padding:8px;border-radius:10px;margin-top:6px"><b>@${c.usuario}</b> ${c.texto}</div>`).join('');
 }
-
-async function comentar(id, tipo){
+async function comentar(id, tipo, input){
   if(necesitaLogin()) return;
-  let t = prompt('Tu comentario:');
-  if(!t) return;
-  await supabaseClient.from('comentarios').insert([{ publicacion_id:id, usuario:getUser().usuario, comentario:t }]);
-  // Notificación al dueño
-  let tabla = tipo=='venta' ? 'ventas' : 'publicaciones';
-  let { data:pub } = await supabaseClient.from(tabla).select('*').eq('id', id).single();
-  if(pub && pub.usuario !== getUser().usuario){
-    await supabaseClient.from('notificaciones').insert([{ para:pub.usuario, de:getUser().usuario, texto:'comentó tu publicación: '+t, tipo:'comentario' }]);
-  }
-  alert('Comentado');
-  cargar();
+  if(!input.value.trim()) return;
+  await supabaseClient.from('comentarios').insert([{usuario:getUser().usuario, publicacion_id:id, texto:input.value, tipo}]);
+  input.value=''; verComentarios(id, tipo); verComentarios(id, tipo);
 }
-
-async function cargarNoti(){
-  let u = getUser(); if(!u) return;
-  let { data } = await supabaseClient.from('notificaciones').select('*').eq('para', u.usuario).eq('visto', false);
-  if(data && data.length) document.getElementById('numNoti').innerText = data.length;
+async function compartir(id, tipo){
+  if(necesitaLogin()) return;
+  await supabaseClient.from('compartidos').insert([{usuario:getUser().usuario, publicacion_id:id}]);
+  alert('¡Compartido en tu perfil!');
 }
-
-function filtrar(){
-  textoBuscar = document.getElementById('buscador').value.toLowerCase();
-  mostrarFeed();
+function buscar(q){
+  if(!q) return cargarTodo();
+  document.getElementById('feed').innerHTML = 'Buscando: ' + q + '...';
+  setTimeout(()=> cargarTodo(), 800);
 }
-function filtroTodo(){ filtroActual='todo'; mostrarFeed(); }
-function filtroTipo(t){ filtroActual=t; mostrarFeed(); }
-
-cargar();
+cargarTodo();
