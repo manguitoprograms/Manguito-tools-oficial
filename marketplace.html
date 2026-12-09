@@ -1,4 +1,18 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Marketplace</title><link rel="stylesheet" href="style.css"></head>
-<body><header><b onclick="ir('index.html')">🥭 Manguito Tools</b><button class="btn2" onclick="ir('index.html')">⬅ Inicio</button></header>
-<div class="wrap"><h2>🛒 Marketplace</h2><div id="ventas">Cargando...</div></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="marketplace.js"></script></body></html> 
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Marketplace</title><link rel="stylesheet" href="style.css"></head><body>
+<header><img src="logo.png" class="logo" onclick="ir('index.html')"><input placeholder="🔍 Buscar en Marketplace" id="busc"><div class="flex"><div class="topBtn" onclick="ir('index.html')">🏠</div><div class="topBtn" onclick="ir('chat.html')">💬</div></div></header>
+<div class="wrap" style="display:block"><div class="card"><h2>🛒 Marketplace - Todo lo que se vende</h2><p>📍 Ubicación de donde se vende</p><input placeholder="Filtrar por ciudad Ej: Trujillo" oninput="filtrarMarket(this.value)"><button class="btn" style="margin-top:8px" onclick="ir('publicar.html')">+ Vender algo</button></div><div id="lista" class="feed" style="max-width:900px"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script>
+<script>
+async function cargarMarket(filtro=''){
+  let { data:ventas } = await supabaseClient.from('ventas').select('*').order('creado_en',{ascending:false});
+  let { data:users } = await supabaseClient.from('usuarios').select('*');
+  let map={}; (users||[]).forEach(u=>map[u.usuario]=u);
+  let lista = (ventas||[]).filter(v=> !filtro || (v.ubicacion||'').toLowerCase().includes(filtro.toLowerCase()) || (v.titulo||'').toLowerCase().includes(filtro.toLowerCase()));
+  document.getElementById('lista').innerHTML = !lista.length ? 'Sin ventas' : lista.map(v=>{
+    let u=map[v.usuario]||{}; let fotos=v.foto_url?v.foto_url.split(',').filter(f=>f):[];
+    return `<div class="card"><div class="flex"><img class="avatar" src="${u.foto_perfil||'https://via.placeholder.com/100'}" onclick="ir('perfil.html?u=${v.usuario}')"><b>${u.nombres||v.usuario}</b><small>@${v.usuario}</small></div><h3>${v.titulo}</h3><p>${v.descripcion||''}</p><p>📍 Ubicación de venta: <b>${v.ubicacion||'No especificada'}</b></p><span class="badge">💰 ${v.precio||''}</span>${fotos.map(f=>`<img class="postImg" src="${f}">`).join('')}<div class="flex" style="margin-top:10px"><button class="btn" onclick="ir('chat.html?u=${v.usuario}')">💬 Mensaje</button><button class="btn2" onclick="ir('perfil.html?u=${v.usuario}')">👤 Ver perfil</button></div></div>`;
+  }).join('');
+}
+function filtrarMarket(v){ cargarMarket(v); }
+cargarMarket();
+</script></body></html>
