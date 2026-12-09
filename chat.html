@@ -1,178 +1,25 @@
-<!DOCTYPE html>
-<html lang="es">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Messenger</title><link rel="stylesheet" href="style.css"></head>
-<body>
-<header><img src="logo.png" class="logo" onclick="ir('index.html')"><div class="flex"><div class="topBtn" onclick="ir('index.html')">🏠</div><div class="topBtn" onclick="ir('amigos.html')">👥</div></div></header>
-
-<div class="wrap" style="height:calc(100vh - 70px)">
-<!-- LISTA DE CHATS -->
-<div class="card" style="width:320px;overflow-y:auto">
-<h3>💬 Messenger</h3>
-<input placeholder="🔍 Buscar" oninput="cargarChats(this.value)">
-<div id="listaChats">Cargando chats...</div>
-</div>
-
-<!-- CHAT ABIERTO -->
-<div class="card" style="flex:1;display:flex;flex-direction:column">
-<div id="chatHeader" class="flex" style="border-bottom:1px solid #eee;padding-bottom:10px"><b>👈 Elige un chat a la izquierda</b></div>
-
-<!-- AQUI SE VEN LOS MENSAJES -->
-<div id="chatMensajes" style="flex:1;overflow-y:auto;padding:10px 0;background:#fff">
-<p style="text-align:center;color:#999">Sin mensajes aún</p>
-</div>
-
-<!-- BARRA PARA ESCRIBIR - SIEMPRE VISIBLE -->
-<div style="border-top:1px solid #eee;padding-top:10px">
-<div class="flex" style="margin-bottom:8px">
-<button class="btn2" onclick="document.getElementById('chatFile').click()">📷 Foto</button>
-<button class="btn2" onclick="document.getElementById('chatVideo').click()">🎬 Video</button>
-<button class="btn2" onclick="document.getElementById('chatCamara').click()">📸 Tomar foto</button>
-<button class="btn2" id="btnAudio" onclick="grabarAudio()">🎤 Audio</button>
-</div>
-<div class="flex">
-<input id="chatInput" placeholder="Aa - Escribe un mensaje..." style="border-radius:20px;border:1px solid #ddd;padding:12px" onkeydown="if(event.key==='Enter') enviarMsg()">
-<button class="btn" onclick="enviarMsg()">➤ Enviar</button>
-</div>
-<div id="grabando" class="hidden" style="color:red;font-weight:700;margin-top:6px">🔴 Grabando... <button class="btn2" onclick="detenerAudio()">⏹ Detener y enviar</button></div>
-<input type="file" id="chatFile" class="hidden">
-<input type="file" id="chatVideo" accept="video/*" class="hidden">
-<input type="file" id="chatCamara" accept="image/*" capture="environment" class="hidden">
-</div>
-</div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js"></script>
-<script>
-let chatCon = new URLSearchParams(window.location.search).get('u') || localStorage.getItem('chat_para') || '';
-let mediaRecorder=null, audioChunks=[];
-
-// 1. CARGAR LISTA DE CHATS - CON NOMBRE, FOTO, ULTIMO MENSAJE, HORA, FECHA
-async function cargarChats(filtro=''){
-  let yo = getUser();
-  if(!yo){ ir('login.html'); return; }
-  // Trae TODOS los mensajes donde yo participo
-  let { data:msgs, error } = await supabaseClient.from('mensajes').select('*').order('creado_en',{ascending:false});
-  if(error){ document.getElementById('listaChats').innerHTML = 'Error: '+error.message; return; }
-  let misMsgs = (msgs||[]).filter(m=> m.de===yo.usuario || m.para===yo.usuario);
-  let { data:users } = await supabaseClient.from('usuarios').select('*');
-  let map={}; (users||[]).forEach(u=>map[u.usuario]=u);
-
-  let contactos={};
-  misMsgs.forEach(m=>{
-    let otro = m.de===yo.usuario ? m.para : m.de;
-    if(!contactos[otro]) contactos[otro]=m;
-  });
-  if(chatCon && !contactos[chatCon]) contactos[chatCon]={texto:'Nuevo chat', creado_en:new Date().toISOString(), foto_url:''};
-  if(Object.keys(contactos).length===0){
-    (users||[]).forEach(u=>{ if(u.usuario!==yo.usuario) contactos[u.usuario]={texto:'Toca para chatear', creado_en:'', foto_url:''}; });
-  }
-  let lista = Object.keys(contactos).filter(c=> !filtro || c.toLowerCase().includes(filtro.toLowerCase()) || (map[c]?.nombres||'').toLowerCase().includes(filtro.toLowerCase()));
-  document.getElementById('listaChats').innerHTML = lista.map(c=>{
-    let u=map[c]||{};
-    let ultimo=contactos[c];
-    let fecha = ultimo.creado_en ? new Date(ultimo.creado_en).toLocaleDateString()+' '+new Date(ultimo.creado_en).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '';
-    let preview = ultimo.foto_url ? '📷 Foto' : (ultimo.texto||'');
-    if(ultimo.texto==='__audio__') preview='🎤 Audio';
-    return `<div class="chatItem ${c===chatCon?'activo':''}" onclick="abrirChat('${c}')" style="padding:10px;border-radius:10px;cursor:pointer;display:flex;gap:10px;align-items:center;background:${c===chatCon?'#e7f3ff':'#fff'}">
-      <img class="avatar" src="${u.foto_perfil||'https://via.placeholder.com/100'}">
-      <div style="flex:1"><b>${u.nombres||c} ${u.apellidos||''}</b><br><small>@${c}</small><br><small style="color:#65676b">${preview}</small><br><small style="color:#999">${fecha}</small></div>
-    </div>`;
-  }).join('');
-  if(chatCon) abrirChat(chatCon);
-}
-
-// 2. ABRIR CHAT - MUESTRA TODOS LOS MENSAJES VISIBLES CON HORA Y FECHA
-async function abrirChat(otro){
-  chatCon=otro;
-  localStorage.setItem('chat_para', otro);
-  let { data:u } = await supabaseClient.from('usuarios').select('*').eq('usuario', otro).single();
-  document.getElementById('chatHeader').innerHTML = `<img class="avatar" src="${u?.foto_perfil||'https://via.placeholder.com/100'}" onclick="ir('perfil.html?u=${otro}')"><div><b>${u?.nombres||otro} ${u?.apellidos||''}</b><br><small>@${otro} • Activo ahora</small></div><button class="btn2" style="margin-left:auto" onclick="ir('perfil.html?u=${otro}')">👤 Ver perfil</button>`;
-  await mostrarMensajes();
-}
-
-// 3. MOSTRAR MENSAJES - ESTA ES LA QUE ANTES FALLABA, AHORA SI FUNCIONA
-async function mostrarMensajes(){
-  if(!chatCon) return;
-  let yo=getUser().usuario;
-  let { data:msgs, error } = await supabaseClient.from('mensajes').select('*').order('creado_en',{ascending:true});
-  if(error){ document.getElementById('chatMensajes').innerHTML='Error: '+error.message; return; }
-  // FILTRO EN JAVASCRIPT, NO EN SUPABASE, PARA QUE SIEMPRE FUNCIONE
-  let misMsgs = (msgs||[]).filter(m=> (m.de===yo && m.para===chatCon) || (m.de===chatCon && m.para===yo));
-  if(!misMsgs.length){
-    document.getElementById('chatMensajes').innerHTML = '<p style="text-align:center;color:#999;margin-top:40px">💬 Sin mensajes<br>¡Escribe el primer mensaje abajo!</p>';
-    return;
-  }
-  document.getElementById('chatMensajes').innerHTML = misMsgs.map(m=>{
-    let mio = m.de===yo;
-    let fecha = new Date(m.creado_en).toLocaleDateString()+' '+new Date(m.creado_en).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
-    let contenido='';
-    if(m.foto_url){
-      if(m.texto==='__audio__') contenido=`<audio controls src="${m.foto_url}" style="width:200px"></audio>`;
-      else if(m.foto_url.includes('.mp4')) contenido=`<video src="${m.foto_url}" controls style="width:220px;border-radius:10px"></video>`;
-      else contenido=`<img src="${m.foto_url}" style="width:220px;border-radius:10px" onclick="window.open('${m.foto_url}')">`;
-    }
-    if(m.texto && m.texto!=='__audio__') contenido += `<div>${m.texto}</div>`;
-    return `<div style="display:flex;justify-content:${mio?'flex-end':'flex-start'};margin-bottom:10px">
-      <div style="background:${mio?'#1877f2;color:#fff':'#f0f2f5'};padding:10px 14px;border-radius:18px;max-width:75%">
-        ${contenido}
-        <div style="font-size:11px;opacity:.7;margin-top:4px">${fecha}</div>
-      </div>
-    </div>`;
-  }).join('');
-  let box=document.getElementById('chatMensajes');
-  box.scrollTop = box.scrollHeight;
-}
-
-async function subirArchivo(file){
-  let nombre=Date.now()+'_'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-  let { error } = await supabaseClient.storage.from('fotos').upload(nombre, file, {upsert:true});
-  if(error){ alert(error.message); return ''; }
-  let { data } = supabaseClient.storage.from('fotos').getPublicUrl(nombre);
-  return data.publicUrl;
-}
-
-async function enviarMsg(){
-  if(!chatCon) return alert('Elige un chat a la izquierda');
-  let texto=document.getElementById('chatInput').value.trim();
-  if(!texto) return;
-  let { error } = await supabaseClient.from('mensajes').insert([{de:getUser().usuario, para:chatCon, texto, foto_url:''}]);
-  if(error){ alert('Error al enviar: '+error.message); return; }
-  document.getElementById('chatInput').value='';
-  await mostrarMensajes();
-  await cargarChats();
-}
-
-['chatFile','chatVideo','chatCamara'].forEach(id=>{
-  document.getElementById(id).addEventListener('change', async function(){
-    let f=this.files[0]; if(!f || !chatCon) return;
-    let url=await subirArchivo(f);
-    if(url) await supabaseClient.from('mensajes').insert([{de:getUser().usuario, para:chatCon, texto:'', foto_url:url}]);
-    this.value=''; await mostrarMensajes(); await cargarChats();
-  });
-});
-
-async function grabarAudio(){
-  try{
-    let stream=await navigator.mediaDevices.getUserMedia({audio:true});
-    mediaRecorder=new MediaRecorder(stream); audioChunks=[];
-    mediaRecorder.ondataavailable=e=>audioChunks.push(e.data);
-    mediaRecorder.onstop=async ()=>{
-      let blob=new Blob(audioChunks,{type:'audio/webm'});
-      let file=new File([blob],'audio.webm',{type:'audio/webm'});
-      let url=await subirArchivo(file);
-      if(url) await supabaseClient.from('mensajes').insert([{de:getUser().usuario, para:chatCon, texto:'__audio__', foto_url:url}]);
-      await mostrarMensajes();
-    };
-    mediaRecorder.start();
-    document.getElementById('grabando').classList.remove('hidden');
-  }catch(e){ alert('Micrófono: '+e.message); }
-}
-function detenerAudio(){ if(mediaRecorder) mediaRecorder.stop(); document.getElementById('grabando').classList.add('hidden'); }
-
-cargarChats();
-// ACTUALIZA SOLO - PARA QUE LOS MENSAJES LLEGUEN SOLOS, COMO MESSENGER
-setInterval(()=>{ if(chatCon) mostrarMensajes(); }, 3000);
-setInterval(()=>{ cargarChats(); }, 10000);
-</script>
-</body></html>
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Mensajes</title><link rel="stylesheet" href="style.css?v=99"></head><body style="background:#fff">
+<div style="position:sticky;top:0;z-index:99;background:#fff;padding:10px 12px;border-bottom:1px solid #eee"><div class="flex" style="justify-content:space-between"><div class="flex" style="gap:14px;font-size:22px"><span onclick="ir('index.html')">🏠</span><span onclick="ir('amigos.html')">👥</span><span style="color:#0084ff">💬</span><span onclick="ir('chat.html?tab=market')">🛒</span><span onclick="ir('notificaciones.html')">🔔</span><span onclick="ir('reels.html')">🎬</span></div></div><div class="flex" style="justify-content:space-between;margin-top:10px"><h2 style="margin:0;font-size:24px">Mensajes</h2><div class="flex" style="font-size:22px;gap:16px"><span onclick="ir('amigos.html')">+</span><span onclick="ir('perfil.html')">⚙️</span><span onclick="document.getElementById('buscarChat').focus()">🔍</span></div></div><input id="buscarChat" placeholder="🔍 Buscar" oninput="buscarChat(this.value)" style="background:#f0f2f5;border-radius:20px;border:none"><div class="flex" style="gap:8px;margin-top:10px;overflow-x:auto;white-space:nowrap"><button class="btn2" id="tabTodos" onclick="cambiarTab('todos')">Todos</button><button class="btn2" id="tabMarket" onclick="cambiarTab('market')">🛒 Marketplace</button><button class="btn2" id="tabTrabajos" onclick="cambiarTab('trabajos')">🧑‍🔧 Trabajos</button><button class="btn2" id="tabChat" onclick="cambiarTab('chat')">💬 Chats</button></div></div>
+<div style="display:flex;gap:12px;overflow-x:auto;padding:12px"><div style="text-align:center;flex-shrink:0;cursor:pointer" onclick="ir('historia.html')"><div style="width:60px;height:60px;border-radius:50%;background:#f0f2f5;display:flex;align-items:center;justify-content:center;font-size:20px;position:relative">📝<span style="position:absolute;bottom:0;right:0;background:#0084ff;color:#fff;width:18px;height:18px;border-radius:50%;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid #fff">+</span></div><small>Tu nota</small></div><div id="notasRow" style="display:flex;gap:12px"></div></div>
+<div id="listaChats" style="padding:0 6px">Cargando...</div>
+<div id="ventanaChat" class="hidden" style="position:fixed;top:0;left:0;width:100%;height:100%;background:#fff;z-index:1000;display:flex;flex-direction:column"><div class="flex" style="padding:10px;border-bottom:1px solid #eee;justify-content:space-between"><div class="flex"><span onclick="cerrarChat()" style="font-size:22px;cursor:pointer">‹</span><img id="chatAvatar" class="avatar"><div><b id="chatNombre">Chat</b><br><small id="chatSub" style="color:#65676b"></small><br><small id="chatEstado" style="color:#22c55e">● Activo ahora</small></div></div><div class="flex" style="font-size:20px;gap:12px"><span>📞</span><span>📹</span><span>ℹ️</span></div></div><div id="cardProducto" class="hidden" style="padding:10px;border-bottom:1px solid #eee"><div class="flex"><img id="prodFoto" style="width:60px;height:60px;object-fit:contain;background:#f0f2f5;border-radius:10px"><div style="flex:1"><b id="prodTitulo">Producto</b><br><small id="prodPrecio" style="color:#65676b"></small></div><button class="btn2" onclick="verProducto()">Ver</button></div></div><div id="mensajesBox" style="flex:1;overflow-y:auto;padding:12px;background:#fff"></div><div class="flex" style="padding:10px;border-top:1px solid #eee;gap:6px"><button class="btn2" onclick="document.getElementById('chatFoto').click()">📷</button><button class="btn2" onclick="document.getElementById('chatAudio').click()">🎤</button><input type="file" id="chatFoto" accept="image/*,video/*" class="hidden"><input type="file" id="chatAudio" accept="audio/*" class="hidden"><input id="chatInput" placeholder="Aa" style="flex:1;margin:0;border-radius:20px;background:#f0f2f5;border:none" onkeydown="if(event.key==='Enter') enviarMensaje()"><button class="btn" style="border-radius:50%;width:40px;height:40px;padding:0" onclick="enviarMensaje()">➤</button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js?v=99"></script><script>
+let yo=getUser(); let todosUsers=[]; let mapU={}; let mapVentas={}; let mapTrab={}; let chatActual=null; let chatProducto=null; let intervalo=null; let tabActual='todos'; let todasConvers=[];
+let urlParams=new URLSearchParams(location.search); if(urlParams.get('tab')==='market')tabActual='market'; if(urlParams.get('tab')==='trabajos')tabActual='trabajos'; if(urlParams.get('tab')==='chat')tabActual='chat';
+function sacarProducto(t){ if(!t)return null; let m=t.match(/\[Producto:\s*(.*?)\s*-\s*(.*?)\]/); if(m)return {titulo:m[1],precio:m[2]}; let m2=t.match(/\[Trabajo:\s*(.*?)\]/); if(m2)return {titulo:m2[1],precio:'Trabajo',esTrabajo:true}; return null; }
+function limpiarTexto(t){ if(!t)return ''; return t.replace(/\n\[Producto:.*?\]/,'').replace(/\n\[Trabajo:.*?\]/,'').trim(); }
+async function cargar(){ let {data:users}=await supabaseClient.from('usuarios').select('*').order('creado_en',{ascending:false}); todosUsers=users||[]; mapU={}; todosUsers.forEach(u=>mapU[u.usuario]=u); let {data:ventas}=await supabaseClient.from('ventas').select('*'); (ventas||[]).forEach(v=>mapVentas[v.id]=v); let {data:pubs}=await supabaseClient.from('publicaciones').select('*'); (pubs||[]).forEach(p=>mapTrab[p.id]=p); let {data:msgs}=await supabaseClient.from('mensajes').select('*').order('creado_en',{ascending:false}).limit(300); let {data:hist}=await supabaseClient.from('historias').select('*').order('creado_en',{ascending:false}).limit(10); document.getElementById('notasRow').innerHTML=(hist||[]).map(h=>{let u=mapU[h.usuario]||{}; return `<div style="text-align:center;flex-shrink:0;cursor:pointer" onclick="abrirChat('${h.usuario}',null)"><img src="${u.foto_perfil||'https://via.placeholder.com/100'}" style="width:60px;height:60px;border-radius:50%;object-fit:cover;border:2px solid #0084ff"><br><small>${(u.nombres||h.usuario).split(' ')[0]}</small></div>`;}).join(''); let grupos={}; (msgs||[]).forEach(m=>{let otro=m.de===yo?.usuario?m.para:m.de; if(!otro)return; let prod=sacarProducto(m.texto); let clave=otro+'|'+(prod?prod.titulo:'chat'); if(!grupos[clave])grupos[clave]={otro,prod,msgs:[],ultimo:m,noLeidos:0}; grupos[clave].msgs.push(m); if(m.para===yo?.usuario&&!m.leido)grupos[clave].noLeidos++;}); todasConvers=Object.values(grupos); todasConvers.sort((a,b)=>new Date(b.ultimo.creado_en)-new Date(a.ultimo.creado_en)); mostrarLista(); }
+function htmlChat(c){ let u=mapU[c.otro]||{usuario:c.otro}; let ultimoTexto=limpiarTexto(c.ultimo.texto); let esMio=c.ultimo.de===yo?.usuario; let esVoz=c.ultimo.tipo==='audio'; let esFoto=c.ultimo.tipo==='foto'; let fotoProd=''; if(c.prod){let pe=Object.values(mapVentas).find(v=>(v.titulo||'').toLowerCase()===c.prod.titulo.toLowerCase())||Object.values(mapTrab).find(v=>(v.descripcion||'').includes(c.prod.titulo.slice(0,20))); if(pe&&pe.foto_url)fotoProd=pe.foto_url.split(',')[0];} let fotoHtml=fotoProd?`<img src="${fotoProd}" style="width:56px;height:56px;object-fit:contain;background:#f0f2f5;border-radius:50%;flex-shrink:0">`:`<img class="avatar" src="${u.foto_perfil||'https://via.placeholder.com/100'}" style="width:56px;height:56px">`; let sub=''; if(c.prod){ if(c.prod.esTrabajo){ if(esMio)sub=`Tú: ${ultimoTexto}`; else sub=`${u.nombres||c.otro} está esperando tu respuesta sobre ${c.prod.titulo.slice(0,30)}...`; if(ultimoTexto.toLowerCase().includes('disponible'))sub=`${u.nombres||c.otro}: ${ultimoTexto}`; } else { if(esMio){ if(c.ultimo.texto.includes('¿Está disponible'))sub=`${u.nombres||c.otro} está esperando tu respuesta.`; else sub=`Tú: ${ultimoTexto}`; } else { if(ultimoTexto.toLowerCase().includes('disponible'))sub=`${u.nombres||c.otro}: ${ultimoTexto}`; else sub=`${u.nombres||c.otro} está esperando tu respuesta sobre ${c.prod.titulo.slice(0,30)}...`; } } } else { if(esVoz)sub=esMio?'Has enviado un mensaje de voz.':'Te envió un mensaje de voz.'; else if(esFoto)sub=esMio?'Has enviado una foto.':'Te envió una foto.'; else sub=(esMio?'Tú: ':'')+ultimoTexto; } if(sub.length>60)sub=sub.slice(0,60)+'...'; let titulo=c.prod?`<b>${u.nombres||c.otro} · ${c.prod.titulo}</b>`:`<b>${u.nombres||c.otro} ${u.apellidos||''}</b>`; return `<div class="flex" style="padding:10px;border-radius:10px;cursor:pointer" onclick="abrirChat('${c.otro}','${c.prod?c.prod.titulo.replace(/'/g,''):''}')">${fotoHtml}<div style="flex:1;min-width:0">${titulo}<br><span style="color:${c.noLeidos?'#050505':'#65676b'};font-weight:${c.noLeidos?'700':'400'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block">${sub}</span></div>${c.noLeidos?`<b style="background:#0084ff;color:#fff;font-size:12px;min-width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0 5px">${c.noLeidos>9?'9+':c.noLeidos}</b>`:''}</div>`; }
+function mostrarLista(){ ['tabTodos','tabMarket','tabTrabajos','tabChat'].forEach(id=>{let b=document.getElementById(id); if(b){b.style.background='#e4e6eb';b.style.color='#050505';}}); let activo=tabActual==='todos'?'tabTodos':tabActual==='market'?'tabMarket':tabActual==='trabajos'?'tabTrabajos':'tabChat'; let ba=document.getElementById(activo); if(ba){ba.style.background='#1877f2';ba.style.color='#fff';} let lm=todasConvers.filter(c=>c.prod&&!c.prod.esTrabajo); let lt=todasConvers.filter(c=>c.prod&&c.prod.esTrabajo); let lc=todasConvers.filter(c=>!c.prod); let html=''; if(tabActual==='todos'){ if(lm.length)html+=`<div style="padding:10px 10px 4px"><b>🛒 Marketplace</b><br><small style="color:#65676b">Mensajes sobre lo que vendes / compras</small></div>`+lm.map(htmlChat).join(''); if(lt.length)html+=`<div style="padding:14px 10px 4px;border-top:1px solid #eee;margin-top:8px"><b>🧑‍🔧 Trabajos</b><br><small style="color:#65676b">Mensajes sobre trabajos</small></div>`+lt.map(htmlChat).join(''); if(lc.length)html+=`<div style="padding:14px 10px 4px;border-top:1px solid #eee;margin-top:8px"><b>💬 Chats</b></div>`+lc.map(htmlChat).join(''); if(!html)html='<p style="text-align:center;color:#999;padding:20px">Sin conversaciones</p>'; document.getElementById('listaChats').innerHTML=html; return; } let lista=tabActual==='market'?lm:tabActual==='trabajos'?lt:lc; if(!lista.length){document.getElementById('listaChats').innerHTML='<p style="text-align:center;color:#999;padding:20px">Sin conversaciones aquí</p>';return;} document.getElementById('listaChats').innerHTML=lista.map(htmlChat).join(''); }
+function cambiarTab(t){tabActual=t;mostrarLista();}
+async function abrirChat(usuario,tituloProd){ chatActual=usuario; chatProducto=tituloProd||null; let u=mapU[usuario]||{usuario,nombres:usuario}; document.getElementById('chatAvatar').src=u.foto_perfil||'https://via.placeholder.com/100'; document.getElementById('chatNombre').innerText=tituloProd?`${u.nombres||usuario} · ${tituloProd}`:(u.nombres||usuario)+' '+(u.apellidos||''); document.getElementById('chatSub').innerText=tituloProd?'Conversación de Marketplace / Trabajos':'@'+usuario; let w=document.getElementById('ventanaChat'); w.classList.remove('hidden'); w.style.display='flex'; let card=document.getElementById('cardProducto'); if(tituloProd){let prod=Object.values(mapVentas).find(v=>(v.titulo||'').toLowerCase()===tituloProd.toLowerCase())||Object.values(mapTrab).find(v=>(v.descripcion||'').includes(tituloProd.slice(0,20))); if(prod){card.classList.remove('hidden'); document.getElementById('prodTitulo').innerText=prod.titulo||prod.descripcion?.slice(0,40)||tituloProd; document.getElementById('prodPrecio').innerText=prod.precio||'Trabajo'; document.getElementById('prodFoto').src=prod.foto_url?prod.foto_url.split(',')[0]:'https://via.placeholder.com/100';} else card.classList.add('hidden');} else card.classList.add('hidden'); await supabaseClient.from('mensajes').update({leido:true}).eq('para',yo?.usuario).eq('de',usuario); cargarMensajes(); if(intervalo)clearInterval(intervalo); intervalo=setInterval(cargarMensajes,3000); }
+function verProducto(){ if(chatProducto) ir('marketplace.html'); }
+function cerrarChat(){ document.getElementById('ventanaChat').classList.add('hidden'); document.getElementById('ventanaChat').style.display='none'; if(intervalo)clearInterval(intervalo); chatActual=null; chatProducto=null; cargar(); }
+async function cargarMensajes(){ if(!chatActual)return; let {data}=await supabaseClient.from('mensajes').select('*').or(`and(de.eq.${yo?.usuario},para.eq.${chatActual}),and(de.eq.${chatActual},para.eq.${yo?.usuario})`).order('creado_en',{ascending:true}); let box=document.getElementById('mensajesBox'); box.innerHTML=(!data||!data.length)?'<p style="text-align:center;color:#999;margin-top:40px">👋 ¡Hola!</p>':data.map(m=>{let mio=m.de===yo?.usuario; let txt=limpiarTexto(m.texto); let cont=''; if(m.tipo==='audio')cont=`<div style="background:${mio?'#0084ff':'#f0f2f5'};color:${mio?'#fff':'#000'};padding:10px 14px;border-radius:18px;max-width:80%">🎤 <audio controls src="${m.texto}" style="width:180px"></audio></div>`; else if(m.tipo==='foto')cont=`<img src="${m.texto}" style="width:220px;height:auto;object-fit:contain;background:#000;border-radius:14px">`; else cont=`<div style="background:${mio?'#0084ff':'#f0f2f5'};color:${mio?'#fff':'#000'};padding:10px 14px;border-radius:18px;max-width:80%;word-break:break-word">${txt}</div>`; return `<div style="display:flex;justify-content:${mio?'flex-end':'flex-start'};margin-bottom:8px">${cont}</div>`;}).join(''); box.scrollTop=box.scrollHeight; }
+async function enviarMensaje(){ if(!chatActual)return; if(!yo)return ir('login.html'); let input=document.getElementById('chatInput'); let texto=input.value.trim(); if(!texto)return; let tf=texto; if(chatProducto&&!texto.includes('[Producto:')&&!texto.includes('[Trabajo:')) tf=texto+`\n[Producto: ${chatProducto} - ]`; await supabaseClient.from('mensajes').insert([{de:yo.usuario,para:chatActual,texto:tf,tipo:'texto'}]); input.value=''; cargarMensajes(); }
+document.getElementById('chatFoto').addEventListener('change',async function(){let f=this.files[0]; if(!f||!chatActual)return; let n=Date.now()+'_'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_'); let {error}=await supabaseClient.storage.from('fotos').upload(n,f,{upsert:true}); if(error)return alert(error.message); let {data}=supabaseClient.storage.from('fotos').getPublicUrl(n); await supabaseClient.from('mensajes').insert([{de:yo.usuario,para:chatActual,texto:data.publicUrl,tipo:'foto'}]); cargarMensajes();});
+document.getElementById('chatAudio').addEventListener('change',async function(){let f=this.files[0]; if(!f||!chatActual)return; let n=Date.now()+'_'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_'); let {error}=await supabaseClient.storage.from('fotos').upload(n,f,{upsert:true}); if(error)return alert(error.message); let {data}=supabaseClient.storage.from('fotos').getPublicUrl(n); await supabaseClient.from('mensajes').insert([{de:yo.usuario,para:chatActual,texto:data.publicUrl,tipo:'audio'}]); cargarMensajes();});
+function buscarChat(q){ if(!q)return cargar(); let f=todasConvers.filter(c=>(mapU[c.otro]?.nombres||'').toLowerCase().includes(q.toLowerCase())||(c.prod?.titulo||'').toLowerCase().includes(q.toLowerCase())); document.getElementById('listaChats').innerHTML=f.map(htmlChat).join('')||'<p>No encontrado</p>'; }
+if(urlParams.get('u')){ setTimeout(()=>abrirChat(urlParams.get('u'),null),800); }
+cargar();
+</script></body></html>
