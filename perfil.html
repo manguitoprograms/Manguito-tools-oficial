@@ -1,81 +1,27 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Perfil - Manguito Red</title>
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-
-<header>
-<img src="logo.png" class="logo" onclick="ir('index.html')">
-<input placeholder="🔍 Buscar" oninput="buscar(this.value)">
-<div class="flex">
-<div class="topBtn" onclick="ir('index.html')">🏠</div>
-<div class="topBtn" onclick="ir('chat.html')">💬</div>
-<div class="topBtn" onclick="ir('notificaciones.html')">🔔</div>
-<img id="topAvatar" class="avatar" onclick="ir('perfil.html')" src="https://via.placeholder.com/100">
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Nexo - Perfil</title><link rel="stylesheet" href="style.css?v=99"></head><body style="background:#0a0a1a;color:#fff">
+<div style="position:sticky;top:0;z-index:99;background:rgba(10,10,26,.95);padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.1)"><div class="flex" style="justify-content:space-between"><div class="flex" style="gap:12px"><span onclick="ir('index.html')" style="font-size:22px">🏠</span><div class="logo-nexo" style="font-size:24px">NEX<span>O</span></div></div><div class="flex" style="gap:8px;font-size:20px"><span onclick="ir('index.html')">🏠</span><span onclick="ir('chat.html')">💬</span><span onclick="ir('notificaciones.html')">🔔</span><div style="position:relative"><img id="topAvatarMenu" class="avatar" src="https://i.pravatar.cc/100" onclick="abrirMenuPerfil(event)" style="cursor:pointer;border:2px solid #00e5ff;width:42px;height:42px"><div id="menuPerfil" class="hidden" style="position:absolute;right:0;top:50px;width:260px;background:#1a1a2e;border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:12px;z-index:999;box-shadow:0 10px 30px rgba(0,0,0,.6)"><div class="flex" style="padding:8px;border-radius:12px;background:rgba(255,255,255,.05);cursor:pointer" onclick="ir('perfil.html')"><img id="menuFoto" class="avatar" src="https://i.pravatar.cc/100" style="width:50px;height:50px"><div><b id="menuNombre" style="color:#fff">Tu perfil</b><br><small style="color:#a1a1aa">Ver tu perfil en Nexo</small></div></div><div style="height:1px;background:rgba(255,255,255,.1);margin:10px 0"></div><button class="btn2" style="width:100%;text-align:left;padding:12px" onclick="ir('perfil.html')">👤 Ver perfil</button><button class="btn2" style="width:100%;text-align:left;padding:12px;margin-top:6px" onclick="ir('amigos.html')">👥 Amigos</button><button class="btn2" style="width:100%;text-align:left;padding:12px;margin-top:6px" onclick="ir('marketplace.html')">🛒 Marketplace</button><button class="btn2" style="width:100%;text-align:left;padding:12px;margin-top:6px;background:rgba(255,60,60,.15);border-color:rgba(255,60,60,.3);color:#ff8a8a" onclick="cerrarSesion()">🚪 Cerrar sesión</button></div></div></div></div></div>
+<div class="wrap" style="max-width:700px">
+<div style="height:180px;border-radius:16px;background:linear-gradient(135deg,#00e5ff,#8b5cf6,#ec4899);position:relative;overflow:hidden"><img id="pPortada" style="width:100%;height:100%;object-fit:cover;display:none"><button class="btn2" style="position:absolute;right:10px;bottom:10px" onclick="document.getElementById('portadaInput').click()">📷 Cambiar portada</button><input type="file" id="portadaInput" accept="image/*" class="hidden"></div>
+<div style="margin-top:-50px;padding:0 14px;display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap"><div style="position:relative"><img id="pFoto" src="https://i.pravatar.cc/200" style="width:110px;height:110px;border-radius:50%;object-fit:cover;border:4px solid #0a0a1a;background:#222"><button style="position:absolute;bottom:0;right:0;background:#00e5ff;border:none;width:32px;height:32px;border-radius:50%;cursor:pointer" onclick="document.getElementById('pFotoInput').click()">📷</button><input type="file" id="pFotoInput" accept="image/*" class="hidden"></div><div style="flex:1;min-width:200px"><h2 id="pNombre" style="margin:0;font-size:28px;color:#fff">Villanueva</h2><p id="pUsuario" style="color:#a1a1aa;margin:2px 0">@carlos13rq</p><p style="color:#a1a1aa;margin:2px 0"><span id="pAmigos">0</span> amigos • <span id="pSeguidores">0</span> seguidores</p><p id="pBio" style="margin:4px 0">📍 San Jose Perú</p></div></div>
+<div class="flex" style="padding:14px;gap:8px"><span style="color:#a1a1aa">Este es tu perfil</span><button class="btn" onclick="ir('publicar.html')">+ Publicar</button></div>
+<button class="btn" style="width:100%;padding:14px;background:#2a2a3e;border:1px solid rgba(255,255,255,.2);color:#fff" onclick="abrirEditar()">✏️ Editar perfil</button>
+<div id="modalEditar" class="hidden" style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.7);z-index:999;display:flex;align-items:center;justify-content:center;padding:12px"><div style="background:#1a1a2e;width:100%;max-width:450px;border-radius:16px;padding:16px"><div class="flex" style="justify-content:space-between"><b style="color:#fff">Editar perfil</b><button class="btn2" onclick="cerrarEditar()">✕</button></div><input id="eNombres" placeholder="Nombres" style="margin-top:10px"><input id="eApellidos" placeholder="Apellidos"><input id="eBio" placeholder="Biografía Ej: San Jose Perú"><input id="eDireccion" placeholder="Dirección Ej: San Jose Perú"><button class="btn" style="width:100%;padding:12px" onclick="guardarEditar()">✅ Guardar</button></div></div>
+<div class="flex" style="gap:8px;margin-top:14px;overflow-x:auto;white-space:nowrap;background:#141428;border-radius:16px;padding:10px"><button class="btn" id="tabPub" onclick="cambiarTabPerfil('pub')">Publicaciones</button><button class="btn2" id="tabAmigos" onclick="cambiarTabPerfil('amigos')">Amigos</button><button class="btn2" id="tabFotos" onclick="cambiarTabPerfil('fotos')">Fotos</button><button class="btn2" id="tabMarket" onclick="cambiarTabPerfil('market')">Marketplace</button></div>
+<div id="contenidoPerfil" style="margin-top:12px"></div>
 </div>
-</header>
-
-<div class="wrap" style="display:block;max-width:900px">
-<!-- PORTADA FACEBOOK -->
-<div class="card" style="padding:0;overflow:hidden">
-<div style="height:220px;background:linear-gradient(90deg,#1877f2,#8b5cf6,#ec4899);position:relative">
-<img id="perfilPortada" style="width:100%;height:100%;object-fit:cover;display:none">
-</div>
-<div style="padding:16px;margin-top:-60px">
-<div class="flex">
-<img id="perfilAvatar" class="avatar" style="width:150px;height:150px;border:5px solid #fff" src="https://via.placeholder.com/100">
-<div>
-<h1 id="perfilNombre" style="margin:0;font-size:28px">Cargando...</h1>
-<b id="perfilUsuario" style="color:#65676b">@usuario</b><br>
-<span id="perfilAmigos">0 amigos</span> • <span id="perfilSeguidores">0 seguidores</span><br>
-<span id="perfilUbic">📍 Ubicación</span>
-</div>
-</div>
-<p id="perfilBio"></p>
-
-<!-- BOTONES COMO FACEBOOK -->
-<div class="flex" id="botonesPerfil" style="margin-top:12px">
-<button class="btn" id="btnAmigo" onclick="agregarAmigo()">+ Agregar amigo</button>
-<button class="btn2" onclick="mensajePerfil()">💬 Mensaje</button>
-<button class="btn2" onclick="whatsappPerfil()">📱 WhatsApp</button>
-</div>
-
-<div id="editarBox" class="hidden" style="margin-top:14px;background:#f0f2f5;padding:14px;border-radius:10px">
-<button class="btn2" id="btnEditar" onclick="mostrarEditar()">✏️ Editar perfil</button>
-<div id="editarPerfil" class="hidden" style="margin-top:10px">
-<input id="editNombre" placeholder="Nombres">
-<input id="editApellidos" placeholder="Apellidos">
-<input id="editBio" placeholder="Biografía">
-<input id="editDireccion" placeholder="Dirección">
-<p>Foto de perfil - Cualquier foto:</p><input type="file" id="editFoto">
-<p>Foto de portada - Cualquier foto:</p><input type="file" id="editPortada">
-<button class="btn" style="width:100%;margin-top:10px" onclick="guardarPerfil()">💾 Guardar</button>
-</div>
-</div>
-
-</div>
-</div>
-
-<!-- PESTAÑAS COMO FACEBOOK -->
-<div class="card" style="display:flex;gap:16px;font-weight:700">
-<span onclick="verSeccion('posts')">Publicaciones</span>
-<span onclick="verSeccion('amigos')">Amigos</span>
-<span onclick="verSeccion('fotos')">Fotos</span>
-<span onclick="verSeccion('ventas')">Marketplace</span>
-</div>
-
-<div id="seccionPosts" class="card"><h3>📝 Publicaciones</h3><div id="perfilTrabajos"></div></div>
-<div id="seccionAmigos" class="card hidden"><h3>👥 Amigos</h3><div id="listaAmigos"></div></div>
-<div id="seccionFotos" class="card hidden"><h3>📷 Fotos</h3><div id="listaFotos"></div></div>
-<div id="seccionVentas" class="card hidden"><h3>🛒 Marketplace</h3><div id="perfilVentas"></div></div>
-
-</div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js"></script>
-<script src="perfil.js"></script>
-</body>
-</html>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js?v=99"></script><script>
+var params=new URLSearchParams(location.search); var usuarioPerfil=params.get('u')||(getUser()&&getUser().usuario); var datosPerfil=null; var misPubs=[]; var tabPerfil='pub';
+function abrirMenuPerfil(e){ e.stopPropagation(); var m=document.getElementById('menuPerfil'); m.classList.toggle('hidden'); }
+document.addEventListener('click',function(){ var m=document.getElementById('menuPerfil'); if(m) m.classList.add('hidden'); });
+function cerrarSesion(){ if(confirm('¿Cerrar sesión en Nexo?')){ localStorage.removeItem('nexo_user'); ir('login.html'); } }
+function abrirEditar(){ if(!datosPerfil) return; document.getElementById('eNombres').value=datosPerfil.nombres||''; document.getElementById('eApellidos').value=datosPerfil.apellidos||''; document.getElementById('eBio').value=datosPerfil.bio||''; document.getElementById('eDireccion').value=datosPerfil.direccion||''; var m=document.getElementById('modalEditar'); m.classList.remove('hidden'); m.style.display='flex'; }
+function cerrarEditar(){ var m=document.getElementById('modalEditar'); m.classList.add('hidden'); m.style.display='none'; }
+async function guardarEditar(){ var yo=getUser(); if(!yo) return; var up=await supabaseClient.from('usuarios').update({nombres:document.getElementById('eNombres').value,apellidos:document.getElementById('eApellidos').value,bio:document.getElementById('eBio').value,direccion:document.getElementById('eDireccion').value}).eq('usuario',yo.usuario); if(up.error) return alert(up.error.message); alert('Perfil actualizado en Nexo!'); cerrarEditar(); cargarP(); }
+async function cargarP(){ var r=await supabaseClient.from('usuarios').select('*').eq('usuario',usuarioPerfil).single(); var u=r.data; if(!u) return; datosPerfil=u; document.getElementById('pNombre').innerText=(u.nombres||'')+' '+(u.apellidos||''); document.getElementById('pUsuario').innerText='@'+u.usuario; document.getElementById('pBio').innerText='📍 '+(u.direccion||u.bio||'San Jose Perú'); if(u.foto_perfil){ document.getElementById('pFoto').src=u.foto_perfil; document.getElementById('menuFoto').src=u.foto_perfil; document.getElementById('topAvatarMenu').src=u.foto_perfil; } document.getElementById('menuNombre').innerText=u.nombres+' '+(u.apellidos||''); if(u.portada){ var pp=document.getElementById('pPortada'); pp.src=u.portada; pp.style.display='block'; } var rU=await supabaseClient.from('usuarios').select('*'); document.getElementById('pAmigos').innerText=Math.max(0,(rU.data||[]).length-1); document.getElementById('pSeguidores').innerText=Math.max(0,(rU.data||[]).length-1); var rV=await supabaseClient.from('ventas').select('*').eq('usuario',usuarioPerfil).order('creado_en',{ascending:false}); var rP=await supabaseClient.from('publicaciones').select('*').eq('usuario',usuarioPerfil).order('creado_en',{ascending:false}); misPubs=[].concat(rV.data||[],rP.data||[]); mostrarTabPerfil(); }
+function cambiarTabPerfil(t){ tabPerfil=t; ['tabPub','tabAmigos','tabFotos','tabMarket'].forEach(function(id){ document.getElementById(id).className='btn2'; }); if(t==='pub') document.getElementById('tabPub').className='btn'; if(t==='amigos') document.getElementById('tabAmigos').className='btn'; if(t==='fotos') document.getElementById('tabFotos').className='btn'; if(t==='market') document.getElementById('tabMarket').className='btn'; mostrarTabPerfil(); }
+function mostrarTabPerfil(){ var el=document.getElementById('contenidoPerfil'); if(tabPerfil==='pub'){ if(!misPubs.length){ el.innerHTML='<div class="card"><p style="color:#fff">Sin publicaciones - Publica algo en Nexo!</p></div>'; return; } el.innerHTML='<div class="card"><b style="color:#fff">📝 Publicaciones</b></div>'+misPubs.map(function(p){ var f=p.foto_url?p.foto_url.split(',')[0]:''; return '<div class="card" style="background:#1a1a2e;border:1px solid rgba(255,255,255,.1)"><b style="color:#fff">'+(p.titulo||'Publicación')+'</b><p style="color:#e5e5e5;margin:8px 0">'+(p.descripcion||'')+'</p>'+(p.precio?'<span style="color:#00e5ff;font-weight:700">'+p.precio+'</span>':'')+(f?'<img src="'+f+'" style="width:100%;max-height:300px;object-fit:contain;background:#000;border-radius:12px;margin-top:8px">':'')+'</div>'; }).join(''); } else if(tabPerfil==='amigos'){ el.innerHTML='<div class="card"><b style="color:#fff">👥 Amigos</b><br><button class="btn2" style="margin-top:10px" onclick="ir(\'amigos.html\')">Ver todos los amigos</button></div>'; } else if(tabPerfil==='fotos'){ var fotos=misPubs.filter(function(p){ return p.foto_url; }); el.innerHTML='<div class="card"><b style="color:#fff">📸 Fotos</b></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+fotos.map(function(p){ return '<img src="'+p.foto_url.split(',')[0]+'" style="width:100%;height:140px;object-fit:cover;border-radius:12px">'; }).join('')+'</div>'; } else if(tabPerfil==='market'){ var ventas=misPubs.filter(function(p){ return p.precio; }); el.innerHTML='<div class="card"><b style="color:#fff">🛒 Marketplace</b></div>'+ventas.map(function(p){ return '<div class="card" style="background:#1a1a2e"><b style="color:#fff">'+(p.titulo||'')+'</b><br><span style="color:#00e5ff">'+(p.precio||'')+'</span></div>'; }).join('')||'<p style="color:#a1a1aa">Sin ventas</p>'; } }
+async function subirFoto(){ var f=document.getElementById('pFotoInput').files[0]; if(!f) return; var n=Date.now()+'_'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_'); var up=await supabaseClient.storage.from('fotos').upload(n,f,{upsert:true}); if(up.error) return alert(up.error.message); var pub=supabaseClient.storage.from('fotos').getPublicUrl(n); await supabaseClient.from('usuarios').update({foto_perfil:pub.data.publicUrl}).eq('usuario',getUser().usuario); var u=getUser(); u.foto_perfil=pub.data.publicUrl; setUser(u); alert('Foto actualizada!'); location.reload(); }
+document.getElementById('pFotoInput').addEventListener('change',subirFoto);
+document.getElementById('portadaInput').addEventListener('change',async function(){ var f=this.files[0]; if(!f) return; var n=Date.now()+'_'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_'); var up=await supabaseClient.storage.from('fotos').upload(n,f,{upsert:true}); if(up.error) return alert(up.error.message); var pub=supabaseClient.storage.from('fotos').getPublicUrl(n); await supabaseClient.from('usuarios').update({portada:pub.data.publicUrl}).eq('usuario',getUser().usuario); alert('Portada actualizada!'); location.reload(); });
+cargarP();
+</script></body></html>
