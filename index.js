@@ -1,120 +1,31 @@
-let usuariosMap = {};
-let todoGlobal = [];
-
+let usuariosMap={}; let todoGlobal=[];
 async function cargarTodo(){
-  let { data:users } = await supabaseClient.from('usuarios').select('*');
-  usuariosMap = {};
-  (users||[]).forEach(u=> usuariosMap[u.usuario]=u);
-  let yo = getUser();
-  if(yo && usuariosMap[yo.usuario]){
-    let foto = usuariosMap[yo.usuario].foto_perfil || 'https://via.placeholder.com/100';
-    let a1 = document.getElementById('topAvatar'); if(a1) a1.src = foto;
-    let a2 = document.getElementById('miAvatar'); if(a2) a2.src = foto;
-  }
-  let { data:hist } = await supabaseClient.from('historias').select('*').order('creado_en',{ascending:false}).limit(20);
-  let storiesEl = document.getElementById('stories');
-  if(storiesEl){
-    storiesEl.innerHTML = (!hist||!hist.length) ? 'Sin historias - Sé el primero' : hist.map(h=>{
-      let u = usuariosMap[h.usuario]||{};
-      let fotoHist = h.foto_url || u.foto_perfil || 'https://via.placeholder.com/200';
-      return `<div class="story" onclick="verHistoria(${h.id})"><img src="${fotoHist}"><img class="avatar" src="${u.foto_perfil||'https://via.placeholder.com/100'}"><b>${u.nombres||h.usuario}</b></div>`;
-    }).join('');
-  }
-  let contactosEl = document.getElementById('contactos');
-  if(contactosEl){
-    contactosEl.innerHTML = (users||[]).slice(0,8).map(u=>`<div class="flex" style="margin-bottom:10px;cursor:pointer" onclick="ir('chat.html?u=${u.usuario}')"><img class="avatar" src="${u.foto_perfil||'https://via.placeholder.com/100'}"><b>${u.nombres||u.usuario}</b></div>`).join('');
-  }
-  let { data:posts } = await supabaseClient.from('publicaciones').select('*').order('creado_en',{ascending:false}).limit(30);
-  let { data:ventas } = await supabaseClient.from('ventas').select('*').order('creado_en',{ascending:false}).limit(30);
-  let todo = [];
-  (posts||[]).forEach(p=> todo.push({...p, _tipo:'trabajo'}));
-  (ventas||[]).forEach(v=> todo.push({...v, _tipo:'venta'}));
-  todo.sort((a,b)=> new Date(b.creado_en)-new Date(a.creado_en));
-  todoGlobal = todo;
+  let {data:users}=await supabaseClient.from('usuarios').select('*'); usuariosMap={}; (users||[]).forEach(u=>usuariosMap[u.usuario]=u);
+  let yo=getUser(); if(yo && usuariosMap[yo.usuario]){ let foto=usuariosMap[yo.usuario].foto_perfil||'https://via.placeholder.com/100'; let a1=document.getElementById('topAvatar'); if(a1)a1.src=foto; let a2=document.getElementById('miAvatar'); if(a2)a2.src=foto; }
+  let {data:hist}=await supabaseClient.from('historias').select('*').order('creado_en',{ascending:false}).limit(20);
+  let se=document.getElementById('stories'); if(se) se.innerHTML=(!hist||!hist.length)?'Sin historias - Sé el primero':hist.map(h=>{let u=usuariosMap[h.usuario]||{}; let fh=h.foto_url||u.foto_perfil||'https://via.placeholder.com/200'; return `<div class="story" onclick="verHistoria(${h.id})"><img src="${fh}"><img class="avatar" src="${u.foto_perfil||'https://via.placeholder.com/100'}"><b>${u.nombres||h.usuario}</b></div>`;}).join('');
+  let ce=document.getElementById('contactos'); if(ce) ce.innerHTML=(users||[]).slice(0,8).map(u=>`<div class="flex" style="margin-bottom:10px;cursor:pointer" onclick="ir('chat.html?u=${u.usuario}')"><img class="avatar" src="${u.foto_perfil||'https://via.placeholder.com/100'}"><b>${u.nombres||u.usuario}</b></div>`).join('');
+  let {data:posts}=await supabaseClient.from('publicaciones').select('*').order('creado_en',{ascending:false}).limit(30);
+  let {data:ventas}=await supabaseClient.from('ventas').select('*').order('creado_en',{ascending:false}).limit(30);
+  let todo=[]; (posts||[]).forEach(p=>todo.push({...p,_tipo:'trabajo'})); (ventas||[]).forEach(v=>todo.push({...v,_tipo:'venta'})); todo.sort((a,b)=>new Date(b.creado_en)-new Date(a.creado_en)); todoGlobal=todo;
+  let {data:likesAll}=await supabaseClient.from('likes').select('*'); let {data:comAll}=await supabaseClient.from('comentarios').select('*'); let {data:compAll}=await supabaseClient.from('compartidos').select('*'); let {data:viewsAll}=await supabaseClient.from('vistas').select('*');
+  todo.forEach(p=>{ p._likes=(likesAll||[]).filter(l=>l.publicacion_id===p.id).length; p._ya=(likesAll||[]).some(l=>l.publicacion_id===p.id&&l.usuario===yo?.usuario); p._coms=(comAll||[]).filter(c=>c.publicacion_id===p.id).length; p._compartidos=(compAll||[]).filter(c=>c.publicacion_id===p.id).length; p._vistas=(viewsAll||[]).filter(v=>v.publicacion_id===p.id).length; if(yo && !(viewsAll||[]).some(v=>v.publicacion_id===p.id&&v.usuario===yo.usuario)) supabaseClient.from('vistas').insert([{usuario:yo.usuario,publicacion_id:p.id}]); });
   mostrarFeed(todo);
 }
-
 function mostrarFeed(todo){
-  let feedEl = document.getElementById('feed');
-  if(!feedEl) return;
-  if(!todo.length){ feedEl.innerHTML = '<div class="card">Sin publicaciones - ¡Sé el primero!</div>'; return; }
-  feedEl.innerHTML = todo.map(p=>{
-    let u = usuariosMap[p.usuario]||{};
-    let fotos = p.foto_url ? p.foto_url.split(',').filter(f=>f) : [];
-    let texto = (p.descripcion||p.titulo||'').trim();
-    let fotoHtml = '';
-    if(fotos.length){
-      fotoHtml = `<img class="postImg" src="${fotos[0]}" onclick="window.open('${fotos[0]}')">`;
-      if(fotos.length>1){
-        fotoHtml += `<div class="flex" style="margin-top:8px">${fotos.slice(1,4).map(f=>`<img src="${f}" style="width:80px;height:80px;object-fit:cover;border-radius:10px" onclick="window.open('${f}')">`).join('')}</div>`;
-      }
-    }
-    let fecha = p.creado_en ? new Date(p.creado_en).toLocaleDateString()+' '+new Date(p.creado_en).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '';
-    return `<div class="card">
-      <div class="flex">
-        <img class="avatar" src="${u.foto_perfil||'https://via.placeholder.com/100'}" onclick="ir('perfil.html?u=${p.usuario}')">
-        <div style="min-width:0">
-          <b onclick="ir('perfil.html?u=${p.usuario}')" style="cursor:pointer">${u.nombres||p.usuario} ${u.apellidos||''}</b><br>
-          <small style="color:#65676b">@${p.usuario} • ${fecha}</small><br>
-          <small>📍 ${p.ubicacion||''} • ${p._tipo==='venta'?'🛒 Venta':'🧑‍🔧 Trabajo'}</small>
-        </div>
-      </div>
-      <p style="margin:10px 0">${texto}</p>
-      ${p.precio?`<span class="badge">💰 ${p.precio}</span>`:''}
-      ${fotoHtml}
-      <div class="flex" style="border-top:1px solid #eee;margin-top:10px;padding-top:8px">
-        <div class="likeBtn" onclick="darLike(${p.id},'${p._tipo}',this)">👍 Me gusta</div>
-        <div class="likeBtn" onclick="verComentarios(${p.id},'${p._tipo}')">💬 Comentar</div>
-        <div class="likeBtn" onclick="compartir(${p.id},'${p._tipo}')">↗️ Compartir</div>
-        <div class="likeBtn" onclick="ir('chat.html?u=${p.usuario}')">💬 Mensaje</div>
-      </div>
-      <div id="com-${p._tipo}-${p.id}" class="hidden">
-        <input placeholder="Escribe un comentario..." onkeydown="if(event.key==='Enter') comentar(${p.id},'${p._tipo}',this)">
-        <div id="lista-com-${p._tipo}-${p.id}"></div>
-      </div>
-    </div>`;
-  }).join('');
+  let fe=document.getElementById('feed'); if(!fe)return; if(!todo.length){fe.innerHTML='<div class="card">Sin publicaciones - ¡Sé el primero!</div>';return;}
+  fe.innerHTML=todo.map(p=>{ let u=usuariosMap[p.usuario]||{}; let fotos=p.foto_url?p.foto_url.split(',').filter(f=>f):[]; let texto=(p.descripcion||p.titulo||'').trim(); let fotoHtml=''; if(fotos.length){ fotoHtml=`<img class="postImg" src="${fotos[0]}" onclick="window.open('${fotos[0]}')">`; if(fotos.length>1) fotoHtml+=`<div class="flex" style="margin-top:8px">${fotos.slice(1,4).map(f=>`<img src="${f}" style="width:80px;height:80px;object-fit:contain;background:#000;border-radius:10px" onclick="window.open('${f}')">`).join('')}</div>`; } let fecha=p.creado_en?new Date(p.creado_en).toLocaleDateString()+' '+new Date(p.creado_en).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):''; return `<div class="card"><div class="flex"><img class="avatar" src="${u.foto_perfil||'https://via.placeholder.com/100'}" onclick="ir('perfil.html?u=${p.usuario}')"><div style="min-width:0"><b onclick="ir('perfil.html?u=${p.usuario}')" style="cursor:pointer">${u.nombres||p.usuario} ${u.apellidos||''}</b><br><small style="color:#65676b">@${p.usuario} • ${fecha}</small><br><small>📍 ${p.ubicacion||''} • ${p._tipo==='venta'?'🛒 Venta':'🧑‍🔧 Trabajo'}</small></div></div><p style="margin:10px 0">${texto}</p>${p.precio?`<span class="badge">💰 ${p.precio}</span>`:''}${fotoHtml}<div class="flex" style="justify-content:space-between;margin-top:10px;padding:8px 4px;border-bottom:1px solid #eee;color:#65676b;font-size:14px"><span>👍❤️ ${p._likes||0} Me gusta</span><span onclick="abrirComentarios(${p.id},'${p._tipo}')" style="cursor:pointer">${p._coms||0} comentarios • ${p._compartidos||0} compartidas</span><span>👁️ ${p._vistas||0} vistas</span></div><div class="flex" style="padding-top:8px"><div class="likeBtn ${p._yaLike||p._ya?'activo':''}" onclick="darLike(${p.id},'${p._tipo}',this)">👍 Me gusta (${p._likes||0})</div><div class="likeBtn" onclick="abrirComentarios(${p.id},'${p._tipo}')">💬 Comentar (${p._coms||0})</div><div class="likeBtn" onclick="compartir(${p.id},'${p._tipo}')">↗️ Compartir (${p._compartidos||0})</div><div class="likeBtn" onclick="ir('chat.html?u=${p.usuario}')">💬 Mensaje</div></div></div>`; }).join('');
 }
-
-async function verHistoria(id){
-  let { data:h } = await supabaseClient.from('historias').select('*').eq('id', id).single();
-  if(!h) return;
-  let { data:likes } = await supabaseClient.from('historia_likes').select('*').eq('historia_id', id);
-  let textoLimpio = (h.texto||'').split('|FONDO:')[0];
-  let r = confirm(`Historia de @${h.usuario}\n${textoLimpio}\n\n❤️ Likes: ${(likes||[]).length}\n\n¿Darle Like? OK = Like`);
-  if(r && getUser()) await supabaseClient.from('historia_likes').insert([{historia_id:id, usuario:getUser().usuario}]);
-  if(h.foto_url) window.open(h.foto_url);
+function abrirComentarios(id,tipo){
+  let p=todoGlobal.find(x=>x.id===id); if(!p)return; let yo=getUser(); let old=document.getElementById('modalCom'); if(old)old.remove();
+  let div=document.createElement('div'); div.id='modalCom'; div.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.6);z-index:999;display:flex;align-items:center;justify-content:center;padding:12px';
+  div.innerHTML=`<div style="background:#fff;width:100%;max-width:550px;max-height:85vh;border-radius:12px;overflow:hidden;display:flex;flex-direction:column"><div class="flex" style="padding:14px;border-bottom:1px solid #eee;justify-content:space-between"><b>💬 Comentarios de ${usuariosMap[p.usuario]?.nombres||p.usuario}</b><button class="btn2" onclick="document.getElementById('modalCom').remove()">✕</button></div><div style="padding:12px;border-bottom:1px solid #eee;max-height:200px;overflow:auto"><p>${p.descripcion||p.titulo||''}</p>${p.foto_url?`<img src="${p.foto_url.split(',')[0]}" style="width:100%;height:auto;object-fit:contain;background:#000;border-radius:10px">`:''}<div style="margin-top:8px;color:#65676b;font-size:14px">👍 ${p._likes||0} Me gusta • 👁️ ${p._vistas||0} vistas • ↗️ ${p._compartidos||0} compartidas</div></div><div id="listaComModal" style="flex:1;overflow:auto;padding:12px">Cargando...</div><div class="flex" style="padding:10px;border-top:1px solid #eee"><img class="avatar" src="${usuariosMap[yo?.usuario]?.foto_perfil||'https://via.placeholder.com/100'}"><input id="inputComModal" placeholder="Escribe un comentario..." style="flex:1;margin:0" onkeydown="if(event.key==='Enter') enviarComentarioModal(${p.id},'${tipo}')"><button class="btn" onclick="enviarComentarioModal(${p.id},'${tipo}')">➤</button></div></div>`;
+  document.body.appendChild(div); div.addEventListener('click',e=>{if(e.target===div)div.remove();}); cargarComentariosModal(id,tipo);
 }
-async function darLike(id, tipo, el){
-  if(necesitaLogin()) return;
-  el.classList.toggle('activo');
-  el.innerText = el.classList.contains('activo') ? '👍 Me gusta ✓' : '👍 Me gusta';
-  await supabaseClient.from('likes').insert([{usuario:getUser().usuario, publicacion_id:id, tipo}]);
-}
-async function verComentarios(id, tipo){
-  let box = document.getElementById(`com-${tipo}-${id}`);
-  box.classList.toggle('hidden');
-  let { data } = await supabaseClient.from('comentarios').select('*').eq('publicacion_id', id).order('creado_en',{ascending:false});
-  document.getElementById(`lista-com-${tipo}-${id}`).innerHTML = (!data||!data.length) ? '<p style="color:#999;margin-top:8px">Sin comentarios</p>' : data.map(c=>`<div style="background:#f0f2f5;padding:8px;border-radius:10px;margin-top:6px"><b>@${c.usuario}</b> ${c.texto}</div>`).join('');
-}
-async function comentar(id, tipo, input){
-  if(necesitaLogin()) return;
-  if(!input.value.trim()) return;
-  await supabaseClient.from('comentarios').insert([{usuario:getUser().usuario, publicacion_id:id, texto:input.value, tipo}]);
-  input.value='';
-  let box = document.getElementById(`com-${tipo}-${id}`);
-  if(box.classList.contains('hidden')) box.classList.remove('hidden');
-  verComentarios(id, tipo);
-  setTimeout(()=> verComentarios(id, tipo), 300);
-}
-async function compartir(id, tipo){
-  if(necesitaLogin()) return;
-  await supabaseClient.from('compartidos').insert([{usuario:getUser().usuario, publicacion_id:id}]);
-  alert('¡Compartido!');
-}
-function buscar(q){
-  if(!q) return mostrarFeed(todoGlobal);
-  let filtrado = todoGlobal.filter(p=> (p.descripcion||'').toLowerCase().includes(q.toLowerCase()) || (p.titulo||'').toLowerCase().includes(q.toLowerCase()) || (p.usuario||'').toLowerCase().includes(q.toLowerCase()));
-  mostrarFeed(filtrado);
-}
+async function cargarComentariosModal(id,tipo){ let {data}=await supabaseClient.from('comentarios').select('*').eq('publicacion_id',id).order('creado_en',{ascending:true}); let el=document.getElementById('listaComModal'); if(!el)return; el.innerHTML=(!data||!data.length)?'<p style="color:#999;text-align:center">Sin comentarios - Sé el primero</p>':data.map(c=>{let u=usuariosMap[c.usuario]||{}; return `<div class="flex" style="align-items:flex-start;margin-bottom:12px"><img class="avatar" src="${u.foto_perfil||'https://via.placeholder.com/100'}"><div style="background:#f0f2f5;border-radius:16px;padding:10px 12px;flex:1"><b>${u.nombres||c.usuario}</b><br>${c.texto}</div></div>`;}).join(''); el.scrollTop=el.scrollHeight; }
+async function enviarComentarioModal(id,tipo){ if(necesitaLogin())return; let input=document.getElementById('inputComModal'); if(!input.value.trim())return; await supabaseClient.from('comentarios').insert([{usuario:getUser().usuario,publicacion_id:id,texto:input.value,tipo}]); input.value=''; cargarComentariosModal(id,tipo); let p=todoGlobal.find(x=>x.id===id); if(p){p._coms=(p._coms||0)+1; mostrarFeed(todoGlobal);} }
+async function verHistoria(id){ let {data:h}=await supabaseClient.from('historias').select('*').eq('id',id).single(); if(!h)return; let {data:likes}=await supabaseClient.from('historia_likes').select('*').eq('historia_id',id); let tl=(h.texto||'').split('|FONDO:')[0]; let r=confirm(`Historia de @${h.usuario}\n${tl}\n\n❤️ Likes: ${(likes||[]).length}\n\n¿Darle Like?`); if(r && getUser()) await supabaseClient.from('historia_likes').insert([{historia_id:id,usuario:getUser().usuario}]); if(h.foto_url) window.open(h.foto_url); }
+async function darLike(id,tipo,el){ if(necesitaLogin())return; let p=todoGlobal.find(x=>x.id===id); if(p._ya){await supabaseClient.from('likes').delete().eq('publicacion_id',id).eq('usuario',getUser().usuario); p._likes--; p._ya=false;} else {await supabaseClient.from('likes').insert([{usuario:getUser().usuario,publicacion_id:id,tipo}]); p._likes++; p._ya=true;} mostrarFeed(todoGlobal); }
+async function compartir(id,tipo){ if(necesitaLogin())return; await supabaseClient.from('compartidos').insert([{usuario:getUser().usuario,publicacion_id:id}]); let p=todoGlobal.find(x=>x.id===id); if(p){p._compartidos=(p._compartidos||0)+1; mostrarFeed(todoGlobal);} alert('¡Compartido!'); }
+function buscar(q){ if(!q) return mostrarFeed(todoGlobal); mostrarFeed(todoGlobal.filter(p=>(p.descripcion||'').toLowerCase().includes(q.toLowerCase())||(p.titulo||'').toLowerCase().includes(q.toLowerCase())||(p.usuario||'').toLowerCase().includes(q.toLowerCase()))); }
 cargarTodo();
