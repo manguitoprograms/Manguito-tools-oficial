@@ -1,5 +1,43 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Nexo - Iniciar Sesión</title><link rel="stylesheet" href="style.css?v=99"></head><body>
-<div class="wrap" style="display:block;max-width:420px;padding-top:40px"><div class="card" style="text-align:center"><div class="logo-nexo" style="font-size:48px">NEX<span>O</span></div><p style="color:#a1a1aa">Conecta, Vende y Trabaja</p><h2>Iniciar Sesión</h2><input id="loginUser" placeholder="Correo o usuario"><input id="loginPass" type="password" placeholder="Contraseña"><button class="btn" style="width:100%;margin-top:10px" onclick="login()">Entrar a Nexo</button><p>¿No tienes cuenta? <a href="registro.html" style="color:#00e5ff">Regístrate</a></p><button class="btn2" onclick="ir('index.html')">Ver sin cuenta</button></div></div>
+<div class="wrap" style="display:block;max-width:420px;padding-top:40px">
+<div class="card" style="text-align:center"><div class="logo-nexo" style="font-size:48px">NEX<span>O</span></div><p style="color:#a1a1aa">Conecta, Vende y Trabaja</p><h2>Iniciar Sesión en Nexo</h2></div>
+<div class="card">
+<input id="loginUser" placeholder="Tu usuario o correo - Ej: Carlos o carlos@gmail.com">
+<input id="loginPass" type="password" placeholder="Tu contraseña">
+<button class="btn" style="width:100%;margin-top:10px;padding:14px" onclick="login()">Entrar a Nexo</button>
+<p id="ayuda" style="text-align:center;color:#a1a1aa;font-size:13px"></p>
+<p style="text-align:center">¿No tienes cuenta? <a href="registro.html" style="color:#00e5ff">Regístrate</a></p>
+<button class="btn2" style="width:100%" onclick="ir('index.html')">Ver sin cuenta</button>
+</div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js?v=99"></script><script>
-async function login(){ let u=document.getElementById('loginUser').value.toLowerCase(); let p=document.getElementById('loginPass').value; let {data}=await supabaseClient.from('usuarios').select('*').or(`correo.eq.${u},usuario.eq.${u}`).limit(1); if(!data||!data.length) return alert('Usuario no encontrado, regístrate'); setUser(data[0]); alert('¡Bienvenido a Nexo '+data[0].nombres+'!'); ir('index.html'); }
+async function login(){
+  let entrada = document.getElementById('loginUser').value.trim();
+  if(!entrada) return alert('Escribe tu usuario o correo');
+  let u = entrada.toLowerCase();
+
+  // 1. Busca exacto
+  let {data} = await supabaseClient.from('usuarios').select('*').or(`usuario.eq.${u},correo.eq.${u}`).limit(1);
+  // 2. Si no lo encuentra, busca sin importar mayúsculas - ARREGLO
+  if(!data || !data.length){
+    let {data:d2} = await supabaseClient.from('usuarios').select('*').ilike('usuario', u).limit(1);
+    if(d2 && d2.length) data = d2;
+  }
+  if(!data || !data.length){
+    let {data:d3} = await supabaseClient.from('usuarios').select('*').ilike('correo', u).limit(1);
+    if(d3 && d3.length) data = d3;
+  }
+  // 3. Último intento: trae todos y compara en JS sin mayúsculas - ESTE SÍ LO ENCUENTRA
+  if(!data || !data.length){
+    let {data:todos} = await supabaseClient.from('usuarios').select('*').limit(100);
+    let encontrado = (todos||[]).find(x => (x.usuario||'').toLowerCase()===u || (x.correo||'').toLowerCase()===u || (x.nombres||'').toLowerCase()===u);
+    if(encontrado) data = [encontrado];
+  }
+  if(!data || !data.length){
+    document.getElementById('ayuda').innerHTML = '❌ No encontré: <b>'+entrada+'</b><br>¿Te registraste como <b>Carlos</b>?<br>Intenta con <b>Carlos</b> con C mayúscula, o con tu correo completo';
+    return alert('Usuario no encontrado: '+entrada+'\n\nPrueba con:\n- Carlos (con C mayúscula)\n- Tu correo completo');
+  }
+  setUser(data[0]);
+  alert('¡Bienvenido a Nexo '+data[0].nombres+'! Ya entraste');
+  ir('index.html');
+}
 </script></body></html>
