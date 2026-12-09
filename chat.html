@@ -1,62 +1,124 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Messenger</title><link rel="stylesheet" href="style.css"></head><body>
-<header><img src="logo.png" class="logo" onclick="ir('index.html')"><div class="flex"><div class="topBtn" onclick="ir('index.html')">🏠</div></div></header>
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Messenger</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><img src="logo.png" class="logo" onclick="ir('index.html')"><div class="flex"><div class="topBtn" onclick="ir('index.html')">🏠</div><div class="topBtn" onclick="ir('amigos.html')">👥</div></div></header>
 <div class="wrap" style="height:calc(100vh - 70px)">
-<div class="card" style="width:320px;overflow-y:auto"><h3>💬 Messenger - Chats</h3><input placeholder="🔍 Buscar persona" oninput="filtrarChats(this.value)"><div id="listaChats"></div></div>
-<div class="card" style="flex:1;display:flex;flex-direction:column"><div id="chatHeader" class="flex" style="border-bottom:1px solid #eee;padding-bottom:10px"><b>Elige un chat</b></div><div id="chatMensajes" style="flex:1;overflow-y:auto;padding:10px 0"></div><div class="flex"><input id="chatInput" placeholder="Aa" style="border-radius:20px"><input type="file" id="chatFile" style="width:120px"><button class="btn" onclick="enviarMsg()">➤</button></div></div>
+<div class="card" style="width:320px;overflow-y:auto"><h3>💬 Messenger</h3><input placeholder="🔍 Buscar" oninput="filtrarChats(this.value)"><div id="listaChats"></div></div>
+<div class="card" style="flex:1;display:flex;flex-direction:column">
+<div id="chatHeader" class="flex" style="border-bottom:1px solid #eee;padding-bottom:10px"><b>Elige un chat</b></div>
+<div id="chatMensajes" style="flex:1;overflow-y:auto;padding:10px 0"></div>
+
+<!-- BARRA COMO MESSENGER -->
+<div style="border-top:1px solid #eee;padding-top:10px">
+<div class="flex" style="margin-bottom:8px">
+<button class="btn2" onclick="document.getElementById('chatFile').click()">📷 Foto</button>
+<button class="btn2" onclick="document.getElementById('chatVideo').click()">🎬 Video</button>
+<button class="btn2" onclick="document.getElementById('chatCamara').click()">📸 Tomar foto</button>
+<button class="btn2" id="btnAudio" onclick="grabarAudio()">🎤 Audio</button>
+<button class="btn2" onclick="document.getElementById('chatDoc').click()">📎 Archivo</button>
+</div>
+<div class="flex">
+<input id="chatInput" placeholder="Aa - Escribe un mensaje..." style="border-radius:20px" onkeydown="if(event.key==='Enter') enviarMsg()">
+<button class="btn" onclick="enviarMsg()">➤ Enviar</button>
+</div>
+<div id="grabando" class="hidden" style="color:red;font-weight:700;margin-top:6px">🔴 Grabando audio... <button class="btn2" onclick="detenerAudio()">⏹ Detener y enviar</button></div>
+<input type="file" id="chatFile" class="hidden">
+<input type="file" id="chatVideo" accept="video/*" class="hidden">
+<input type="file" id="chatCamara" accept="image/*" capture="environment" class="hidden">
+<input type="file" id="chatDoc" class="hidden">
+</div>
+</div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script>
 <script>
 let chatCon = new URLSearchParams(window.location.search).get('u') || localStorage.getItem('chat_para') || '';
-let todosChats = [];
+let mediaRecorder=null, audioChunks=[];
+let contactosMap={};
+
 async function cargarChats(filtro=''){
-  let yo = getUser(); if(!yo){ ir('login.html'); return; }
+  let yo=getUser(); if(!yo){ ir('login.html'); return; }
   let { data:msgs } = await supabaseClient.from('mensajes').select('*').or(`de.eq.${yo.usuario},para.eq.${yo.usuario}`).order('creado_en',{ascending:false});
   let { data:users } = await supabaseClient.from('usuarios').select('*');
   let map={}; (users||[]).forEach(u=>map[u.usuario]=u);
-  let contactos = {};
-  (msgs||[]).forEach(m=>{
-    let otro = m.de===yo.usuario ? m.para : m.de;
-    if(!contactos[otro]) contactos[otro]=m;
-  });
-  // Si viene de perfil, agregar
+  let contactos={};
+  (msgs||[]).forEach(m=>{ let otro=m.de===yo.usuario?m.para:m.de; if(!contactos[otro]) contactos[otro]=m; });
   if(chatCon && !contactos[chatCon]) contactos[chatCon]={texto:'Nuevo chat', creado_en:new Date().toISOString()};
-  // Si no hay chats, mostrar todos los usuarios
-  if(!Object.keys(contactos).length){ (users||[]).forEach(u=>{ if(u.usuario!==yo.usuario) contactos[u.usuario]={texto:'Haz clic para chatear', creado_en:''}; }); }
-  todosChats = Object.keys(contactos);
-  let filtrados = todosChats.filter(c=> !filtro || c.toLowerCase().includes(filtro.toLowerCase()) || (map[c]?.nombres||'').toLowerCase().includes(filtro.toLowerCase()));
-  document.getElementById('listaChats').innerHTML = filtrados.map(c=>{
+  if(!Object.keys(contactos).length) (users||[]).forEach(u=>{ if(u.usuario!==yo.usuario) contactos[u.usuario]={texto:'Haz clic para chatear', creado_en:''}; });
+  contactosMap=contactos;
+  let lista=Object.keys(contactos).filter(c=> !filtro || c.toLowerCase().includes(filtro.toLowerCase()) || (map[c]?.nombres||'').toLowerCase().includes(filtro.toLowerCase()));
+  document.getElementById('listaChats').innerHTML = lista.map(c=>{
     let u=map[c]||{}; let ultimo=contactos[c];
-    return `<div class="chatItem ${c===chatCon?'activo':''}" onclick="abrirChat('${c}')"><img class="avatar" src="${u.foto_perfil||'https://via.placeholder.com/100'}"><div><b>${u.nombres||c} ${u.apellidos||''}</b><br><small>${ultimo.texto||'Foto'} • ${ultimo.creado_en?new Date(ultimo.creado_en).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):''}</small></div></div>`;
+    let preview = ultimo.foto_url ? (ultimo.texto?.includes('audio') ? '🎤 Audio' : '📷 Foto') : (ultimo.texto||'');
+    return `<div class="chatItem ${c===chatCon?'activo':''}" onclick="abrirChat('${c}')"><img class="avatar" src="${u.foto_perfil||'https://via.placeholder.com/100'}"><div><b>${u.nombres||c} ${u.apellidos||''}</b><br><small>${preview} • ${ultimo.creado_en?new Date(ultimo.creado_en).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):''}</small></div></div>`;
   }).join('');
   if(chatCon) abrirChat(chatCon);
 }
 async function abrirChat(otro){
-  chatCon=otro; localStorage.setItem('chat_para', otro); cargarChats();
-  let { data:users } = await supabaseClient.from('usuarios').select('*').eq('usuario', otro).single();
-  document.getElementById('chatHeader').innerHTML = `<img class="avatar" src="${users?.foto_perfil||'https://via.placeholder.com/100'}" onclick="ir('perfil.html?u=${otro}')"><div><b>${users?.nombres||otro}</b><br><small>@${otro} • Activo</small></div><button class="btn2" style="margin-left:auto" onclick="ir('perfil.html?u=${otro}')">👤 Ver perfil</button>`;
+  chatCon=otro; localStorage.setItem('chat_para', otro);
+  let { data:u } = await supabaseClient.from('usuarios').select('*').eq('usuario', otro).single();
+  document.getElementById('chatHeader').innerHTML = `<img class="avatar" src="${u?.foto_perfil||'https://via.placeholder.com/100'}" onclick="ir('perfil.html?u=${otro}')"><div><b>${u?.nombres||otro}</b><br><small>@${otro} • Activo ahora</small></div><button class="btn2" style="margin-left:auto" onclick="ir('perfil.html?u=${otro}')">👤 Ver perfil</button>`;
   let yo=getUser().usuario;
   let { data:msgs } = await supabaseClient.from('mensajes').select('*').or(`and(de.eq.${yo},para.eq.${otro}),and(de.eq.${otro},para.eq.${yo})`).order('creado_en',{ascending:true});
   document.getElementById('chatMensajes').innerHTML = (!msgs||!msgs.length)?'<p style="text-align:center;color:#999">Sin mensajes - ¡Saluda!</p>':msgs.map(m=>{
     let mio=m.de===yo;
-    return `<div style="display:flex;justify-content:${mio?'flex-end':'flex-start'};margin-bottom:8px"><div style="background:${mio?'#1877f2;color:#fff':'#f0f2f5'};padding:10px 14px;border-radius:18px;max-width:70%">${m.foto_url?`<img src="${m.foto_url}" style="width:100%;border-radius:10px">`:''}${m.texto||''}<br><small style="opacity:.7">${new Date(m.creado_en).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</small></div></div>`;
+    let contenido='';
+    if(m.foto_url){
+      if(m.texto==='__audio__') contenido=`<audio controls src="${m.foto_url}" style="width:200px"></audio>`;
+      else if(m.foto_url.includes('.mp4')||m.foto_url.includes('video')) contenido=`<video src="${m.foto_url}" controls style="width:200px;border-radius:10px"></video>`;
+      else contenido=`<img src="${m.foto_url}" style="width:200px;border-radius:10px" onclick="window.open('${m.foto_url}')">`;
+    }
+    if(m.texto && m.texto!=='__audio__') contenido+=m.texto;
+    return `<div style="display:flex;justify-content:${mio?'flex-end':'flex-start'};margin-bottom:8px"><div style="background:${mio?'#1877f2;color:#fff':'#f0f2f5'};padding:10px 14px;border-radius:18px;max-width:75%">${contenido}<br><small style="opacity:.7">${new Date(m.creado_en).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</small></div></div>`;
   }).join('');
-  document.getElementById('chatMensajes').scrollTop = 99999;
+  document.getElementById('chatMensajes').scrollTop=99999;
 }
-async function enviarMsg(){
+async function subirArchivo(file){
+  let nombre=Date.now()+'_'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+  let { error } = await supabaseClient.storage.from('fotos').upload(nombre, file, {upsert:true});
+  if(error){ alert(error.message); return ''; }
+  let { data } = supabaseClient.storage.from('fotos').getPublicUrl(nombre);
+  return data.publicUrl;
+}
+async function enviarMsg(texto='', foto_url=''){
   if(!chatCon) return alert('Elige un chat');
-  let texto=document.getElementById('chatInput').value;
-  let f=document.getElementById('chatFile').files[0];
-  let foto_url='';
-  if(f){
-    let nombre=Date.now()+'_'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-    await supabaseClient.storage.from('fotos').upload(nombre, f, {upsert:true});
-    let { data } = supabaseClient.storage.from('fotos').getPublicUrl(nombre); foto_url=data.publicUrl;
-  }
-  if(!texto && !foto_url) return;
-  await supabaseClient.from('mensajes').insert([{de:getUser().usuario, para:chatCon, texto, foto_url}]);
-  document.getElementById('chatInput').value=''; document.getElementById('chatFile').value='';
+  let t = texto || document.getElementById('chatInput').value;
+  if(!t && !foto_url) return;
+  await supabaseClient.from('mensajes').insert([{de:getUser().usuario, para:chatCon, texto:t||'', foto_url}]);
+  document.getElementById('chatInput').value='';
   abrirChat(chatCon); cargarChats();
+}
+// Cuando eliges foto / video / tomar foto / archivo, se envía al toque
+['chatFile','chatVideo','chatCamara','chatDoc'].forEach(id=>{
+  document.getElementById(id).addEventListener('change', async function(){
+    let f=this.files[0]; if(!f) return;
+    let url=await subirArchivo(f);
+    if(url) enviarMsg('', url);
+    this.value='';
+  });
+});
+async function grabarAudio(){
+  try{
+    let stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    mediaRecorder=new MediaRecorder(stream); audioChunks=[];
+    mediaRecorder.ondataavailable=e=>audioChunks.push(e.data);
+    mediaRecorder.onstop=async ()=>{
+      let blob=new Blob(audioChunks,{type:'audio/webm'});
+      let file=new File([blob],'audio.webm',{type:'audio/webm'});
+      let url=await subirArchivo(file);
+      if(url) enviarMsg('__audio__', url);
+    };
+    mediaRecorder.start();
+    document.getElementById('grabando').classList.remove('hidden');
+    document.getElementById('btnAudio').innerText='🔴 Grabando...';
+  }catch(e){ alert('No se pudo usar el micrófono: '+e.message); }
+}
+function detenerAudio(){
+  if(mediaRecorder) mediaRecorder.stop();
+  document.getElementById('grabando').classList.add('hidden');
+  document.getElementById('btnAudio').innerText='🎤 Audio';
 }
 function filtrarChats(v){ cargarChats(v); }
 cargarChats();
-</script></body></html>
+</script>
+</body></html>
