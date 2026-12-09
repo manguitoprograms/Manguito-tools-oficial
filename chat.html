@@ -1,4 +1,62 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Chat</title><link rel="stylesheet" href="style.css"></head>
-<body><header><b onclick="ir('index.html')">🥭 Manguito Tools</b><button class="btn2" onclick="ir('index.html')">⬅ Inicio</button></header>
-<div class="wrap"><div class="card"><h2>💬 Chat con <span id="chatPara">Todos</span></h2><div id="mensajes" style="min-height:250px;max-height:400px;overflow:auto"></div><div class="flex"><input id="chatTexto" placeholder="Escribe..."><button class="btn2" onclick="document.getElementById('chatFile').click()">📎</button><input type="file" id="chatFile" accept="image/*,video/*,audio/*" style="display:none" onchange="enviarArchivo()"><button class="btn" onclick="enviarChat()">Enviar</button></div></div></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="chat.js"></script></body></html>
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Messenger</title><link rel="stylesheet" href="style.css"></head><body>
+<header><img src="logo.png" class="logo" onclick="ir('index.html')"><div class="flex"><div class="topBtn" onclick="ir('index.html')">🏠</div></div></header>
+<div class="wrap" style="height:calc(100vh - 70px)">
+<div class="card" style="width:320px;overflow-y:auto"><h3>💬 Messenger - Chats</h3><input placeholder="🔍 Buscar persona" oninput="filtrarChats(this.value)"><div id="listaChats"></div></div>
+<div class="card" style="flex:1;display:flex;flex-direction:column"><div id="chatHeader" class="flex" style="border-bottom:1px solid #eee;padding-bottom:10px"><b>Elige un chat</b></div><div id="chatMensajes" style="flex:1;overflow-y:auto;padding:10px 0"></div><div class="flex"><input id="chatInput" placeholder="Aa" style="border-radius:20px"><input type="file" id="chatFile" style="width:120px"><button class="btn" onclick="enviarMsg()">➤</button></div></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script>
+<script>
+let chatCon = new URLSearchParams(window.location.search).get('u') || localStorage.getItem('chat_para') || '';
+let todosChats = [];
+async function cargarChats(filtro=''){
+  let yo = getUser(); if(!yo){ ir('login.html'); return; }
+  let { data:msgs } = await supabaseClient.from('mensajes').select('*').or(`de.eq.${yo.usuario},para.eq.${yo.usuario}`).order('creado_en',{ascending:false});
+  let { data:users } = await supabaseClient.from('usuarios').select('*');
+  let map={}; (users||[]).forEach(u=>map[u.usuario]=u);
+  let contactos = {};
+  (msgs||[]).forEach(m=>{
+    let otro = m.de===yo.usuario ? m.para : m.de;
+    if(!contactos[otro]) contactos[otro]=m;
+  });
+  // Si viene de perfil, agregar
+  if(chatCon && !contactos[chatCon]) contactos[chatCon]={texto:'Nuevo chat', creado_en:new Date().toISOString()};
+  // Si no hay chats, mostrar todos los usuarios
+  if(!Object.keys(contactos).length){ (users||[]).forEach(u=>{ if(u.usuario!==yo.usuario) contactos[u.usuario]={texto:'Haz clic para chatear', creado_en:''}; }); }
+  todosChats = Object.keys(contactos);
+  let filtrados = todosChats.filter(c=> !filtro || c.toLowerCase().includes(filtro.toLowerCase()) || (map[c]?.nombres||'').toLowerCase().includes(filtro.toLowerCase()));
+  document.getElementById('listaChats').innerHTML = filtrados.map(c=>{
+    let u=map[c]||{}; let ultimo=contactos[c];
+    return `<div class="chatItem ${c===chatCon?'activo':''}" onclick="abrirChat('${c}')"><img class="avatar" src="${u.foto_perfil||'https://via.placeholder.com/100'}"><div><b>${u.nombres||c} ${u.apellidos||''}</b><br><small>${ultimo.texto||'Foto'} • ${ultimo.creado_en?new Date(ultimo.creado_en).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):''}</small></div></div>`;
+  }).join('');
+  if(chatCon) abrirChat(chatCon);
+}
+async function abrirChat(otro){
+  chatCon=otro; localStorage.setItem('chat_para', otro); cargarChats();
+  let { data:users } = await supabaseClient.from('usuarios').select('*').eq('usuario', otro).single();
+  document.getElementById('chatHeader').innerHTML = `<img class="avatar" src="${users?.foto_perfil||'https://via.placeholder.com/100'}" onclick="ir('perfil.html?u=${otro}')"><div><b>${users?.nombres||otro}</b><br><small>@${otro} • Activo</small></div><button class="btn2" style="margin-left:auto" onclick="ir('perfil.html?u=${otro}')">👤 Ver perfil</button>`;
+  let yo=getUser().usuario;
+  let { data:msgs } = await supabaseClient.from('mensajes').select('*').or(`and(de.eq.${yo},para.eq.${otro}),and(de.eq.${otro},para.eq.${yo})`).order('creado_en',{ascending:true});
+  document.getElementById('chatMensajes').innerHTML = (!msgs||!msgs.length)?'<p style="text-align:center;color:#999">Sin mensajes - ¡Saluda!</p>':msgs.map(m=>{
+    let mio=m.de===yo;
+    return `<div style="display:flex;justify-content:${mio?'flex-end':'flex-start'};margin-bottom:8px"><div style="background:${mio?'#1877f2;color:#fff':'#f0f2f5'};padding:10px 14px;border-radius:18px;max-width:70%">${m.foto_url?`<img src="${m.foto_url}" style="width:100%;border-radius:10px">`:''}${m.texto||''}<br><small style="opacity:.7">${new Date(m.creado_en).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</small></div></div>`;
+  }).join('');
+  document.getElementById('chatMensajes').scrollTop = 99999;
+}
+async function enviarMsg(){
+  if(!chatCon) return alert('Elige un chat');
+  let texto=document.getElementById('chatInput').value;
+  let f=document.getElementById('chatFile').files[0];
+  let foto_url='';
+  if(f){
+    let nombre=Date.now()+'_'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+    await supabaseClient.storage.from('fotos').upload(nombre, f, {upsert:true});
+    let { data } = supabaseClient.storage.from('fotos').getPublicUrl(nombre); foto_url=data.publicUrl;
+  }
+  if(!texto && !foto_url) return;
+  await supabaseClient.from('mensajes').insert([{de:getUser().usuario, para:chatCon, texto, foto_url}]);
+  document.getElementById('chatInput').value=''; document.getElementById('chatFile').value='';
+  abrirChat(chatCon); cargarChats();
+}
+function filtrarChats(v){ cargarChats(v); }
+cargarChats();
+</script></body></html>
