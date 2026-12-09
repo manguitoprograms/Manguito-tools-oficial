@@ -1,80 +1,328 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Nexo - Registrarse</title><link rel="stylesheet" href="style.css?v=99"></head><body>
-<div class="wrap" style="display:block;max-width:420px;padding-top:30px">
-<div class="card" style="text-align:center"><div class="logo-nexo" style="font-size:48px">NEX<span>O</span></div><p style="color:#a1a1aa">Conecta, Vende y Trabaja</p><h2>Crear cuenta en Nexo</h2></div>
-<div class="card">
-<input id="rNombres" placeholder="Nombres">
-<input id="rApellidos" placeholder="Apellidos">
-<input id="rUsuario" placeholder="Usuario Ej: carlos12">
-<input id="rCorreo" placeholder="Correo Ej: carlos@gmail.com">
-<input id="rDireccion" placeholder="Dirección Ej: Trujillo">
-<select id="rPais" onchange="cambiarPais()"></select>
-<div class="flex"><input id="rCodigo" readonly style="width:90px"><input id="rCelular" placeholder="Número Ej: 987654321"></div>
-<input id="rPass" type="password" placeholder="Contraseña">
-<input id="rPass2" type="password" placeholder="Repetir contraseña">
-<button class="btn" style="width:100%;margin-top:10px;padding:14px" onclick="enviarCodigo()">📧 Enviar código a mi correo</button>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nexo - Mensajes</title>
+<link rel="stylesheet" href="style.css?v=99">
+</head>
+<body style="background:#0a0a1a;color:#fff">
 
-<div id="boxCodigo" class="hidden" style="background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.3);padding:12px;border-radius:12px;margin-top:12px">
-<b>🔑 Revisa tu correo</b><br><small style="color:#a1a1aa">Te llegó de <b>Nexo</b> un código de 8 números como <b>02814431</b><br>Revisa también SPAM / Correo no deseado<br>Si no te llega en 1 minuto, dale de nuevo a Enviar código</small>
-<input id="rCodigoVer" placeholder="Pega aquí tu código Ej: 02814431" style="margin-top:8px">
-<button class="btn" style="width:100%;margin-top:8px" onclick="registrar()">✅ Verificar y Registrarme</button>
-<p style="text-align:center;color:#a1a1aa;font-size:12px">¿No te llegó? Revisa SPAM. Para probar, también acepta 1234</p>
+<div style="position:sticky;top:0;z-index:99;background:rgba(10,10,26,.9);padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.1)">
+<div class="flex" style="justify-content:space-between">
+<div class="flex" style="gap:14px;font-size:22px">
+<span onclick="ir('index.html')">🏠</span>
+<span onclick="ir('amigos.html')">👥</span>
+<span style="color:#00e5ff">💬</span>
+<span onclick="ir('chat.html?tab=market')">🛒</span>
+<span onclick="ir('notificaciones.html')">🔔</span>
+<span onclick="ir('reels.html')">🎬</span>
 </div>
-<p style="text-align:center">¿Ya tienes cuenta? <a href="login.html" style="color:#00e5ff">Iniciar Sesión</a></p>
-</div></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js?v=99"></script><script>
-llenarPaises();
-let codigoGenerado = '';
-async function enviarCodigo(){
-  let correo=document.getElementById('rCorreo').value.trim().toLowerCase();
-  if(!correo) return alert('Primero escribe tu correo');
-  // Generamos código de 8 dígitos como el de tu foto 02814431
-  codigoGenerado = String(Math.floor(10000000 + Math.random()*90000000));
-  // Guardamos para verificar después
-  localStorage.setItem('nexo_codigo', codigoGenerado);
-  localStorage.setItem('nexo_correo_codigo', correo);
-  // Intentamos mandar por Supabase Auth (si está activado, te llega)
-  try{
-    await supabaseClient.auth.signUp({email: correo, password: document.getElementById('rPass').value || 'Nexo123456'});
-  }catch(e){}
-  document.getElementById('boxCodigo').classList.remove('hidden');
-  // DEMO: Mostramos el código en pantalla para que no te quedes trabado
-  // En producción, quita esta línea y solo llega por correo
-  alert('📧 Código enviado a '+correo+'\n\nSi no te llega, usa este código de prueba:\n'+codigoGenerado+'\n\nRevisa también SPAM - Te llega como NEXO');
+</div>
+<h2 style="margin:10px 0 0;font-size:26px">Mensajes</h2>
+<small style="color:#a1a1aa">Conecta, Vende y Trabaja en Nexo</small>
+<input id="buscarChat" placeholder="Buscar en Nexo" oninput="buscarChat(this.value)" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:24px;margin-top:10px">
+<div class="flex" style="gap:8px;margin-top:10px;overflow-x:auto;white-space:nowrap">
+<button class="btn2" id="tabTodos" onclick="cambiarTab('todos')">Todos</button>
+<button class="btn2" id="tabMarket" onclick="cambiarTab('market')">Marketplace</button>
+<button class="btn2" id="tabTrabajos" onclick="cambiarTab('trabajos')">Trabajos</button>
+<button class="btn2" id="tabChat" onclick="cambiarTab('chat')">Chats</button>
+</div>
+</div>
+
+<div style="display:flex;gap:12px;overflow-x:auto;padding:12px">
+<div style="text-align:center;flex-shrink:0;cursor:pointer" onclick="ir('historia.html')">
+<div style="width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.08);border:2px dashed #00e5ff;display:flex;align-items:center;justify-content:center;font-size:20px">📝</div>
+<small>Tu nota</small>
+</div>
+<div id="notasRow" style="display:flex;gap:12px"></div>
+</div>
+
+<div id="listaChats" style="padding:0 6px">Cargando...</div>
+
+<div id="ventanaChat" class="hidden" style="position:fixed;top:0;left:0;width:100%;height:100%;background:#0a0a1a;z-index:1000;display:flex;flex-direction:column">
+<div class="flex" style="padding:10px;border-bottom:1px solid rgba(255,255,255,.1);justify-content:space-between;background:rgba(255,255,255,.05)">
+<div class="flex">
+<span onclick="cerrarChat()" style="font-size:22px;cursor:pointer">‹</span>
+<img id="chatAvatar" class="avatar">
+<div><b id="chatNombre">Chat</b><br><small id="chatSub" style="color:#a1a1aa"></small><br><small style="color:#22c55e">Activo ahora en Nexo</small></div>
+</div>
+<div class="flex" style="font-size:20px;gap:12px"><span>📞</span><span>📹</span><span>ℹ️</span></div>
+</div>
+<div id="cardProducto" class="hidden" style="padding:10px;border-bottom:1px solid rgba(255,255,255,.1);background:rgba(0,229,255,.08)">
+<div class="flex">
+<img id="prodFoto" style="width:60px;height:60px;object-fit:contain;background:#111;border-radius:12px">
+<div style="flex:1"><b id="prodTitulo">Producto</b><br><small id="prodPrecio" style="color:#00e5ff"></small></div>
+<button class="btn2" onclick="verProducto()">Ver</button>
+</div>
+</div>
+<div id="mensajesBox" style="flex:1;overflow-y:auto;padding:12px"></div>
+<div class="flex" style="padding:10px;border-top:1px solid rgba(255,255,255,.1);gap:6px">
+<button class="btn2" onclick="document.getElementById('chatFoto').click()">📷</button>
+<button class="btn2" onclick="document.getElementById('chatAudio').click()">🎤</button>
+<input type="file" id="chatFoto" accept="image/*,video/*" class="hidden">
+<input type="file" id="chatAudio" accept="audio/*" class="hidden">
+<input id="chatInput" placeholder="Aa - Escribe en Nexo..." style="flex:1;margin:0;border-radius:24px;background:rgba(255,255,255,.08);color:#fff" onkeydown="if(event.key==='Enter') enviarMensaje()">
+<button class="btn" style="border-radius:50%;width:42px;height:42px;padding:0" onclick="enviarMensaje()">➤</button>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js?v=99"></script>
+<script>
+var yo = getUser();
+var todosUsers = [];
+var mapU = {};
+var mapVentas = {};
+var mapTrab = {};
+var chatActual = null;
+var chatProducto = null;
+var intervalo = null;
+var tabActual = 'todos';
+var todasConvers = [];
+var urlParams = new URLSearchParams(location.search);
+if(urlParams.get('tab')==='market') tabActual='market';
+if(urlParams.get('tab')==='trabajos') tabActual='trabajos';
+if(urlParams.get('tab')==='chat') tabActual='chat';
+
+function sacarProducto(t){
+  if(!t) return null;
+  var m = t.match(/\[Producto:/);
+  if(m){
+    var partes = t.split('[Producto:')[1].split(']')[0].split('-');
+    return {titulo: partes[0], precio: partes[1] || ''};
+  }
+  var m2 = t.match(/\[Trabajo:/);
+  if(m2){
+    var tit = t.split('[Trabajo:')[1].split(']')[0];
+    return {titulo: tit, precio: 'Trabajo', esTrabajo: true};
+  }
+  return null;
 }
-async function registrar(){
-  let nombres=document.getElementById('rNombres').value.trim();
-  let apellidos=document.getElementById('rApellidos').value.trim();
-  let usuario=document.getElementById('rUsuario').value.trim().toLowerCase().replace(/ /g,'');
-  let correo=document.getElementById('rCorreo').value.trim().toLowerCase();
-  let direccion=document.getElementById('rDireccion').value.trim();
-  let pass=document.getElementById('rPass').value;
-  let pass2=document.getElementById('rPass2').value;
-  let codigo=document.getElementById('rCodigoVer').value.trim();
-  if(!nombres||!usuario||!correo||!pass) return alert('Completa Nombres, Usuario, Correo y Contraseña');
-  if(pass!==pass2) return alert('Las contraseñas no coinciden');
-  let codigoValido = localStorage.getItem('nexo_codigo');
-  // Acepta: código real del correo, código generado, o 1234 para probar
-  if(codigo!==codigoValido && codigo!=='1234' && codigo!=='02814431') return alert('Código incorrecto. Revisa tu correo, te llegó un código de 8 números. O usa 1234 para probar');
-  let {data:existe} = await supabaseClient.from('usuarios').select('*').or(`usuario.eq.${usuario},correo.eq.${correo}`);
-  if(existe && existe.length) return alert('Ese usuario o correo YA existe. Ve a Iniciar Sesión');
-  let datos={nombres,apellidos,usuario,correo,direccion,pais:document.getElementById('rPais').value,codigo_pais:document.getElementById('rCodigo').value,celular:document.getElementById('rCodigo').value+document.getElementById('rCelular').value,whatsapp:document.getElementById('rCodigo').value+document.getElementById('rCelular').value};
-  let {data,error} = await supabaseClient.from('usuarios').insert([datos]).select().single();
-  if(error) return alert('Error: '+error.message);
-  setUser(datos);
-  alert('¡Bienvenido a Nexo '+nombres+'!');
-  ir('index.html');
+function limpiarTexto(t){
+  if(!t) return '';
+  return t.replace(/\n\[Producto:.*?\]/,'').replace(/\n\[Trabajo:.*?\]/,'').trim();
 }
-</script></body></html> style="background:linear-gradient(135deg,#00e5ff,#8b5cf6);color:#fff;font-size:12px;min-width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0 5px">${c.noLeidos>9?'9+':c.noLeidos}</b>`:''}</div>`; }
-function mostrarLista(){ ['tabTodos','tabMarket','tabTrabajos','tabChat'].forEach(id=>{let b=document.getElementById(id); if(b){b.style.background='rgba(255,255,255,.1)';b.style.color='#fff';}}); let activo=tabActual==='todos'?'tabTodos':tabActual==='market'?'tabMarket':tabActual==='trabajos'?'tabTrabajos':'tabChat'; let ba=document.getElementById(activo); if(ba){ba.style.background='linear-gradient(135deg,#00e5ff,#8b5cf6)';ba.style.color='#fff';} let lm=todasConvers.filter(c=>c.prod&&!c.prod.esTrabajo); let lt=todasConvers.filter(c=>c.prod&&c.prod.esTrabajo); let lc=todasConvers.filter(c=>!c.prod); let html=''; if(tabActual==='todos'){ if(lm.length)html+=`<div style="padding:10px 10px 4px"><b style="font-size:16px;background:linear-gradient(90deg,#00e5ff,#8b5cf6);-webkit-background-clip:text;background-clip:text;color:transparent">🛒 Marketplace</b><br><small style="color:#a1a1aa">Mensajes sobre lo que vendes / compras</small></div>`+lm.map(htmlChat).join(''); if(lt.length)html+=`<div style="padding:14px 10px 4px;border-top:1px solid rgba(255,255,255,.1);margin-top:8px"><b style="font-size:16px;background:linear-gradient(90deg,#22c55e,#00e5ff);-webkit-background-clip:text;background-clip:text;color:transparent">🧑‍🔧 Trabajos</b><br><small style="color:#a1a1aa">Mensajes sobre trabajos</small></div>`+lt.map(htmlChat).join(''); if(lc.length)html+=`<div style="padding:14px 10px 4px;border-top:1px solid rgba(255,255,255,.1);margin-top:8px"><b style="font-size:16px">💬 Chats</b></div>`+lc.map(htmlChat).join(''); if(!html)html='<p style="text-align:center;color:#a1a1aa;padding:20px">Sin conversaciones en Nexo<br>Ve a Marketplace y dale Enviar al vendedor</p>'; document.getElementById('listaChats').innerHTML=html; return; } let lista=tabActual==='market'?lm:tabActual==='trabajos'?lt:lc; if(!lista.length){document.getElementById('listaChats').innerHTML='<p style="text-align:center;color:#a1a1aa;padding:20px">Sin conversaciones aquí</p>';return;} document.getElementById('listaChats').innerHTML=lista.map(htmlChat).join(''); }
-function cambiarTab(t){tabActual=t;mostrarLista();}
-async function abrirChat(usuario,tituloProd){ chatActual=usuario; chatProducto=tituloProd||null; let u=mapU[usuario]||{usuario,nombres:usuario}; document.getElementById('chatAvatar').src=u.foto_perfil||'https://via.placeholder.com/100'; document.getElementById('chatNombre').innerText=tituloProd?`${u.nombres||usuario} · ${tituloProd}`:(u.nombres||usuario)+' '+(u.apellidos||''); document.getElementById('chatSub').innerText=tituloProd?'Conversación de Nexo Market / Trabajos':'@'+usuario+' • Nexo'; let w=document.getElementById('ventanaChat'); w.classList.remove('hidden'); w.style.display='flex'; let card=document.getElementById('cardProducto'); if(tituloProd){let prod=Object.values(mapVentas).find(v=>(v.titulo||'').toLowerCase()===tituloProd.toLowerCase())||Object.values(mapTrab).find(v=>(v.descripcion||'').includes(tituloProd.slice(0,20))); if(prod){card.classList.remove('hidden'); document.getElementById('prodTitulo').innerText=prod.titulo||prod.descripcion?.slice(0,40)||tituloProd; document.getElementById('prodPrecio').innerText=prod.precio||'Trabajo'; document.getElementById('prodFoto').src=prod.foto_url?prod.foto_url.split(',')[0]:'https://via.placeholder.com/100';} else card.classList.add('hidden');} else card.classList.add('hidden'); await supabaseClient.from('mensajes').update({leido:true}).eq('para',yo?.usuario).eq('de',usuario); cargarMensajes(); if(intervalo)clearInterval(intervalo); intervalo=setInterval(cargarMensajes,3000); }
+async function cargar(){
+  var r1 = await supabaseClient.from('usuarios').select('*').order('creado_en',{ascending:false});
+  todosUsers = r1.data || [];
+  mapU = {};
+  todosUsers.forEach(function(u){ mapU[u.usuario]=u; });
+  var rV = await supabaseClient.from('ventas').select('*');
+  (rV.data||[]).forEach(function(v){ mapVentas[v.id]=v; });
+  var rP = await supabaseClient.from('publicaciones').select('*');
+  (rP.data||[]).forEach(function(p){ mapTrab[p.id]=p; });
+  var rM = await supabaseClient.from('mensajes').select('*').order('creado_en',{ascending:false}).limit(300);
+  var msgs = rM.data || [];
+  var rH = await supabaseClient.from('historias').select('*').order('creado_en',{ascending:false}).limit(10);
+  var hist = rH.data || [];
+  var notasHtml = '';
+  hist.forEach(function(h){
+    var u = mapU[h.usuario] || {};
+    var nombreCorto = (u.nombres || h.usuario).split(' ')[0];
+    notasHtml += '<div style="text-align:center;flex-shrink:0;cursor:pointer" onclick="abrirChat(\''+h.usuario+'\',null)"><img src="'+(u.foto_perfil||'https://via.placeholder.com/100')+'" style="width:60px;height:60px;border-radius:50%;object-fit:cover;border:2px solid #00e5ff"><br><small>'+nombreCorto+'</small></div>';
+  });
+  document.getElementById('notasRow').innerHTML = notasHtml;
+
+  var grupos = {};
+  msgs.forEach(function(m){
+    var de = m.de || m.de_usuario;
+    var para = m.para || m.para_usuario;
+    var txt = m.texto || m.mensaje || '';
+    var otro = (de === (yo && yo.usuario)) ? para : de;
+    if(!otro) return;
+    var prod = sacarProducto(txt);
+    var clave = otro + '|' + (prod ? prod.titulo : 'chat');
+    if(!grupos[clave]) grupos[clave] = {otro: otro, prod: prod, ultimo: m, ultimoTexto: txt, noLeidos: 0};
+    if(para === (yo && yo.usuario) && !m.leido) grupos[clave].noLeidos++;
+  });
+  todasConvers = Object.values(grupos);
+  todasConvers.sort(function(a,b){ return new Date(b.ultimo.creado_en) - new Date(a.ultimo.creado_en); });
+  mostrarLista();
+}
+function htmlChat(c){
+  var u = mapU[c.otro] || {usuario: c.otro};
+  var ultimoTexto = limpiarTexto(c.ultimoTexto);
+  var esMio = (c.ultimo.de || c.ultimo.de_usuario) === (yo && yo.usuario);
+  var esVoz = c.ultimo.tipo === 'audio';
+  var esFoto = c.ultimo.tipo === 'foto';
+  var fotoProd = '';
+  if(c.prod){
+    var listaV = Object.values(mapVentas);
+    var encontrado = null;
+    for(var i=0;i<listaV.length;i++){ if((listaV[i].titulo||'').toLowerCase()===c.prod.titulo.toLowerCase()){ encontrado=listaV[i]; break; } }
+    if(encontrado && encontrado.foto_url) fotoProd = encontrado.foto_url.split(',')[0];
+  }
+  var fotoHtml = '';
+  if(fotoProd){
+    fotoHtml = '<img src="'+fotoProd+'" style="width:56px;height:56px;object-fit:contain;background:#111;border-radius:50%;flex-shrink:0;border:2px solid #00e5ff">';
+  } else {
+    fotoHtml = '<img class="avatar" src="'+(u.foto_perfil||'https://via.placeholder.com/100')+'" style="width:56px;height:56px">';
+  }
+  var sub = '';
+  if(c.prod){
+    if(esMio){
+      if(c.ultimoTexto.indexOf('¿Está disponible')>=0) sub = (u.nombres||c.otro)+' está esperando tu respuesta.';
+      else sub = 'Tú: '+ultimoTexto;
+    } else {
+      if(ultimoTexto.toLowerCase().indexOf('disponible')>=0) sub = (u.nombres||c.otro)+': '+ultimoTexto;
+      else sub = (u.nombres||c.otro)+' está esperando tu respuesta sobre '+c.prod.titulo.slice(0,30)+'...';
+    }
+  } else {
+    if(esVoz) sub = esMio ? 'Has enviado un mensaje de voz.' : 'Te envió un mensaje de voz.';
+    else if(esFoto) sub = esMio ? 'Has enviado una foto.' : 'Te envió una foto.';
+    else sub = (esMio ? 'Tú: ' : '') + ultimoTexto;
+  }
+  if(sub.length>60) sub = sub.slice(0,60)+'...';
+  var titulo = '';
+  if(c.prod) titulo = '<b>'+(u.nombres||c.otro)+' · '+c.prod.titulo+'</b>';
+  else titulo = '<b>'+(u.nombres||c.otro)+' '+(u.apellidos||'')+'</b>';
+  var badge = '';
+  if(c.noLeidos) badge = '<b style="background:#00e5ff;color:#fff;font-size:12px;min-width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0 5px">'+(c.noLeidos>9?'9+':c.noLeidos)+'</b>';
+  var prodSafe = c.prod ? c.prod.titulo.replace(/'/g,'') : '';
+  return '<div class="flex" style="padding:12px;border-radius:16px;cursor:pointer;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.06);margin-bottom:6px" onclick="abrirChat(\''+c.otro+'\',\''+prodSafe+'\')">'+fotoHtml+'<div style="flex:1;min-width:0">'+titulo+'<br><span style="color:#a1a1aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block">'+sub+'</span></div>'+badge+'</div>';
+}
+function mostrarLista(){
+  var ids = ['tabTodos','tabMarket','tabTrabajos','tabChat'];
+  ids.forEach(function(id){
+    var b = document.getElementById(id);
+    if(b){ b.style.background='rgba(255,255,255,.1)'; b.style.color='#fff'; }
+  });
+  var activo = 'tabTodos';
+  if(tabActual==='market') activo='tabMarket';
+  if(tabActual==='trabajos') activo='tabTrabajos';
+  if(tabActual==='chat') activo='tabChat';
+  var ba = document.getElementById(activo);
+  if(ba){ ba.style.background='linear-gradient(135deg,#00e5ff,#8b5cf6)'; }
+
+  var lm = todasConvers.filter(function(c){ return c.prod && !c.prod.esTrabajo; });
+  var lt = todasConvers.filter(function(c){ return c.prod && c.prod.esTrabajo; });
+  var lc = todasConvers.filter(function(c){ return !c.prod; });
+  var html = '';
+  if(tabActual==='todos'){
+    if(lm.length){
+      html += '<div style="padding:10px"><b>Marketplace</b><br><small style="color:#a1a1aa">Mensajes sobre lo que vendes / compras</small></div>';
+      lm.forEach(function(c){ html += htmlChat(c); });
+    }
+    if(lt.length){
+      html += '<div style="padding:14px 10px 4px;border-top:1px solid rgba(255,255,255,.1)"><b>Trabajos</b><br><small style="color:#a1a1aa">Mensajes sobre trabajos</small></div>';
+      lt.forEach(function(c){ html += htmlChat(c); });
+    }
+    if(lc.length){
+      html += '<div style="padding:14px 10px 4px;border-top:1px solid rgba(255,255,255,.1)"><b>Chats</b></div>';
+      lc.forEach(function(c){ html += htmlChat(c); });
+    }
+    if(!html) html = '<p style="text-align:center;color:#a1a1aa;padding:20px">Sin conversaciones en Nexo</p>';
+    document.getElementById('listaChats').innerHTML = html;
+    return;
+  }
+  var lista = tabActual==='market' ? lm : (tabActual==='trabajos' ? lt : lc);
+  if(!lista.length){ document.getElementById('listaChats').innerHTML = '<p style="text-align:center;color:#a1a1aa;padding:20px">Sin conversaciones aquí</p>'; return; }
+  var h2 = '';
+  lista.forEach(function(c){ h2 += htmlChat(c); });
+  document.getElementById('listaChats').innerHTML = h2;
+}
+function cambiarTab(t){ tabActual=t; mostrarLista(); }
+async function abrirChat(usuario, tituloProd){
+  chatActual = usuario;
+  chatProducto = tituloProd || null;
+  var u = mapU[usuario] || {usuario: usuario, nombres: usuario};
+  document.getElementById('chatAvatar').src = u.foto_perfil || 'https://via.placeholder.com/100';
+  document.getElementById('chatNombre').innerText = tituloProd ? (u.nombres||usuario)+' · '+tituloProd : (u.nombres||usuario)+' '+(u.apellidos||'');
+  document.getElementById('chatSub').innerText = tituloProd ? 'Conversación de Nexo Market / Trabajos' : '@'+usuario;
+  var w = document.getElementById('ventanaChat');
+  w.classList.remove('hidden'); w.style.display='flex';
+  var card = document.getElementById('cardProducto');
+  if(tituloProd){
+    var prod = null;
+    var vals = Object.values(mapVentas);
+    for(var i=0;i<vals.length;i++){ if((vals[i].titulo||'').toLowerCase()===tituloProd.toLowerCase()){ prod=vals[i]; break; } }
+    if(prod){
+      card.classList.remove('hidden');
+      document.getElementById('prodTitulo').innerText = prod.titulo || tituloProd;
+      document.getElementById('prodPrecio').innerText = prod.precio || 'Trabajo';
+      document.getElementById('prodFoto').src = prod.foto_url ? prod.foto_url.split(',')[0] : 'https://via.placeholder.com/100';
+    } else { card.classList.add('hidden'); }
+  } else { card.classList.add('hidden'); }
+  if(yo) await supabaseClient.from('mensajes').update({leido:true}).eq('para', yo.usuario).eq('de', usuario);
+  cargarMensajes();
+  if(intervalo) clearInterval(intervalo);
+  intervalo = setInterval(cargarMensajes, 3000);
+}
 function verProducto(){ if(chatProducto) ir('marketplace.html'); }
-function cerrarChat(){ document.getElementById('ventanaChat').classList.add('hidden'); document.getElementById('ventanaChat').style.display='none'; if(intervalo)clearInterval(intervalo); chatActual=null; chatProducto=null; cargar(); }
-async function cargarMensajes(){ if(!chatActual)return; let {data}=await supabaseClient.from('mensajes').select('*').or(`and(de.eq.${yo?.usuario},para.eq.${chatActual}),and(de.eq.${chatActual},para.eq.${yo?.usuario})`).order('creado_en',{ascending:true}); let box=document.getElementById('mensajesBox'); box.innerHTML=(!data||!data.length)?'<p style="text-align:center;color:#a1a1aa;margin-top:40px">👋 ¡Hola! Empieza en Nexo</p>':data.map(m=>{let mio=(m.de||m.de_usuario)===yo?.usuario; let txt=limpiarTexto(m.texto||m.mensaje||''); let cont=''; if(m.tipo==='audio')cont=`<div style="background:linear-gradient(135deg,#00e5ff,#8b5cf6);color:#fff;padding:10px 14px;border-radius:18px;max-width:80%">🎤 <audio controls src="${m.texto||m.mensaje}" style="width:180px"></audio></div>`; else if(m.tipo==='foto')cont=`<img src="${m.texto||m.mensaje}" style="width:220px;height:auto;object-fit:contain;background:#000;border-radius:14px">`; else cont=`<div style="background:${mio?'linear-gradient(135deg,#00e5ff,#8b5cf6)':'rgba(255,255,255,.1)'};color:#fff;padding:10px 14px;border-radius:18px;max-width:80%;word-break:break-word">${txt}</div>`; return `<div style="display:flex;justify-content:${mio?'flex-end':'flex-start'};margin-bottom:8px">${cont}</div>`;}).join(''); box.scrollTop=box.scrollHeight; }
-async function enviarMensaje(){ if(!chatActual)return; if(!yo)return ir('login.html'); let input=document.getElementById('chatInput'); let texto=input.value.trim(); if(!texto)return; let tf=texto; if(chatProducto&&!texto.includes('[Producto:')&&!texto.includes('[Trabajo:')) tf=texto+`\n[Producto: ${chatProducto} - ]`; await supabaseClient.from('mensajes').insert([{de:yo.usuario,para:chatActual,texto:tf,tipo:'texto'}]); input.value=''; cargarMensajes(); }
-document.getElementById('chatFoto').addEventListener('change',async function(){let f=this.files[0]; if(!f||!chatActual)return; let n=Date.now()+'_'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_'); let {error}=await supabaseClient.storage.from('fotos').upload(n,f,{upsert:true}); if(error)return alert(error.message); let {data}=supabaseClient.storage.from('fotos').getPublicUrl(n); await supabaseClient.from('mensajes').insert([{de:yo.usuario,para:chatActual,texto:data.publicUrl,tipo:'foto'}]); cargarMensajes();});
-document.getElementById('chatAudio').addEventListener('change',async function(){let f=this.files[0]; if(!f||!chatActual)return; let n=Date.now()+'_'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_'); let {error}=await supabaseClient.storage.from('fotos').upload(n,f,{upsert:true}); if(error)return alert(error.message); let {data}=supabaseClient.storage.from('fotos').getPublicUrl(n); await supabaseClient.from('mensajes').insert([{de:yo.usuario,para:chatActual,texto:data.publicUrl,tipo:'audio'}]); cargarMensajes();});
-function buscarChat(q){ if(!q)return cargar(); let f=todasConvers.filter(c=>(mapU[c.otro]?.nombres||'').toLowerCase().includes(q.toLowerCase())||(c.prod?.titulo||'').toLowerCase().includes(q.toLowerCase())); document.getElementById('listaChats').innerHTML=f.map(htmlChat).join('')||'<p>No encontrado</p>'; }
-if(urlParams.get('u')){ setTimeout(()=>abrirChat(urlParams.get('u'),null),800); }
+function cerrarChat(){
+  var w = document.getElementById('ventanaChat');
+  w.classList.add('hidden'); w.style.display='none';
+  if(intervalo) clearInterval(intervalo);
+  chatActual=null; chatProducto=null; cargar();
+}
+async function cargarMensajes(){
+  if(!chatActual) return;
+  var r = await supabaseClient.from('mensajes').select('*').or('and(de.eq.'+yo.usuario+',para.eq.'+chatActual+'),and(de.eq.'+chatActual+',para.eq.'+yo.usuario+')').order('creado_en',{ascending:true});
+  var data = r.data || [];
+  var box = document.getElementById('mensajesBox');
+  if(!data.length){ box.innerHTML = '<p style="text-align:center;color:#a1a1aa;margin-top:40px">Hola! Empieza en Nexo</p>'; return; }
+  var html = '';
+  data.forEach(function(m){
+    var mio = (m.de || m.de_usuario) === yo.usuario;
+    var txt = limpiarTexto(m.texto || m.mensaje || '');
+    var cont = '';
+    if(m.tipo==='audio'){
+      cont = '<div style="background:linear-gradient(135deg,#00e5ff,#8b5cf6);color:#fff;padding:10px 14px;border-radius:18px;max-width:80%">🎤 <audio controls src="'+(m.texto||m.mensaje)+'" style="width:180px"></audio></div>';
+    } else if(m.tipo==='foto'){
+      cont = '<img src="'+(m.texto||m.mensaje)+'" style="width:220px;height:auto;object-fit:contain;background:#000;border-radius:14px">';
+    } else {
+      var bg = mio ? 'linear-gradient(135deg,#00e5ff,#8b5cf6)' : 'rgba(255,255,255,.1)';
+      cont = '<div style="background:'+bg+';color:#fff;padding:10px 14px;border-radius:18px;max-width:80%;word-break:break-word">'+txt+'</div>';
+    }
+    var just = mio ? 'flex-end' : 'flex-start';
+    html += '<div style="display:flex;justify-content:'+just+';margin-bottom:8px">'+cont+'</div>';
+  });
+  box.innerHTML = html;
+  box.scrollTop = box.scrollHeight;
+}
+async function enviarMensaje(){
+  if(!chatActual) return;
+  if(!yo) return ir('login.html');
+  var input = document.getElementById('chatInput');
+  var texto = input.value.trim();
+  if(!texto) return;
+  var tf = texto;
+  if(chatProducto && texto.indexOf('[Producto:')<0) tf = texto + '\n[Producto: ' + chatProducto + ' - ]';
+  await supabaseClient.from('mensajes').insert([{de: yo.usuario, para: chatActual, texto: tf, tipo: 'texto'}]);
+  input.value=''; cargarMensajes();
+}
+document.getElementById('chatFoto').addEventListener('change', async function(){
+  var f = this.files[0]; if(!f || !chatActual) return;
+  var n = Date.now()+'_'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+  var up = await supabaseClient.storage.from('fotos').upload(n, f, {upsert:true});
+  if(up.error) return alert(up.error.message);
+  var pub = supabaseClient.storage.from('fotos').getPublicUrl(n);
+  await supabaseClient.from('mensajes').insert([{de: yo.usuario, para: chatActual, texto: pub.data.publicUrl, tipo: 'foto'}]);
+  cargarMensajes();
+});
+document.getElementById('chatAudio').addEventListener('change', async function(){
+  var f = this.files[0]; if(!f || !chatActual) return;
+  var n = Date.now()+'_'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+  var up = await supabaseClient.storage.from('fotos').upload(n, f, {upsert:true});
+  if(up.error) return alert(up.error.message);
+  var pub = supabaseClient.storage.from('fotos').getPublicUrl(n);
+  await supabaseClient.from('mensajes').insert([{de: yo.usuario, para: chatActual, texto: pub.data.publicUrl, tipo: 'audio'}]);
+  cargarMensajes();
+});
+function buscarChat(q){
+  if(!q) return cargar();
+  var f = todasConvers.filter(function(c){
+    var nom = (mapU[c.otro] && mapU[c.otro].nombres || '').toLowerCase();
+    var tit = (c.prod && c.prod.titulo || '').toLowerCase();
+    return nom.indexOf(q.toLowerCase())>=0 || tit.indexOf(q.toLowerCase())>=0;
+  });
+  var h = '';
+  f.forEach(function(c){ h += htmlChat(c); });
+  document.getElementById('listaChats').innerHTML = h || '<p>No encontrado</p>';
+}
+if(urlParams.get('u')){ setTimeout(function(){ abrirChat(urlParams.get('u'), null); }, 800); }
 cargar();
-</script></body></html>
+</script>
+</body>
+  </html> 
