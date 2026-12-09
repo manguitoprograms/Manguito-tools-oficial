@@ -1,36 +1,10 @@
-<!DOCTYPE html>
-<html lang="es">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Amigos</title><link rel="stylesheet" href="style.css?v=99"></head>
-<body>
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Amigos</title><link rel="stylesheet" href="style.css?v=99"></head><body>
 <header><img src="logo.png" class="logo" onclick="ir('index.html')"><input placeholder="🔍 Buscar amigos" oninput="buscarAmigo(this.value)"><div class="flex"><div class="topBtn" onclick="ir('index.html')">🏠</div><div class="topBtn" onclick="ir('chat.html')">💬</div><img id="topAvatar" class="avatar" onclick="ir('perfil.html')"></div></header>
-<div class="wrap" style="display:block;max-width:700px">
-<div class="card"><h2>👥 Sugerencias de amigos</h2><p style="color:#65676b">Gente de tu zona que te puede conocer</p><div id="lista">Cargando...</div></div>
-<div class="card"><h2>✅ Mis amigos</h2><div id="misAmigos">Cargando...</div></div>
-</div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js?v=99"></script>
-<script>
-let todos=[];
-async function cargar(){
-  let yo=getUser();
-  let {data:users}=await supabaseClient.from('usuarios').select('*').order('creado_en',{ascending:false}).limit(50);
-  todos=users||[];
-  let {data:amigos}=await supabaseClient.from('amigos').select('*').eq('usuario',yo?.usuario||'');
-  let idsAmigos=(amigos||[]).map(a=>a.amigo);
-  document.getElementById('misAmigos').innerHTML=!idsAmigos.length?'<p>Sin amigos aún</p>':todos.filter(u=>idsAmigos.includes(u.usuario)).map(u=>`<div class="flex" style="margin-bottom:10px"><img class="avatar" src="${u.foto_perfil||'https://via.placeholder.com/100'}" onclick="ir('perfil.html?u=${u.usuario}')"><div style="flex:1"><b>${u.nombres||u.usuario} ${u.apellidos||''}</b><br><small>📍 ${u.direccion||''}</small></div><button class="btn2" onclick="ir('chat.html?u=${u.usuario}')">💬 Mensaje</button></div>`).join('');
-  mostrar(todos.filter(u=>u.usuario!==yo?.usuario));
-  if(yo){let f=todos.find(u=>u.usuario===yo.usuario);if(f&&f.foto_perfil)document.getElementById('topAvatar').src=f.foto_perfil;}
-}
-function mostrar(lista){
-  document.getElementById('lista').innerHTML=!lista.length?'<p>Sin sugerencias</p>':lista.map(u=>`<div class="flex" style="margin-bottom:12px"><img class="avatar" src="${u.foto_perfil||'https://via.placeholder.com/100'}" onclick="ir('perfil.html?u=${u.usuario}')"><div style="flex:1;min-width:0"><b>${u.nombres||u.usuario} ${u.apellidos||''}</b><br><small>@${u.usuario} • 📍 ${u.direccion||'Perú'}</small><br><small>${u.bio||''}</small></div><button class="btn" onclick="agregar('${u.usuario}',this)">+ Agregar</button></div>`).join('');
-}
-async function agregar(usuario,btn){
-  let yo=getUser();if(!yo)return ir('login.html');
-  let {error}=await supabaseClient.from('amigos').insert([{usuario:yo.usuario,amigo:usuario}]);
-  if(error)return alert('Ya es tu amigo');
-  btn.innerText='✓ Amigo';btn.style.background='#22c55e';
-  cargar();
-}
-function buscarAmigo(q){if(!q)return mostrar(todos);mostrar(todos.filter(u=>(u.nombres||'').toLowerCase().includes(q.toLowerCase())||u.usuario.toLowerCase().includes(q.toLowerCase())));}
+<div class="wrap" style="display:block;max-width:700px"><div class="card"><h2>👥 Sugerencias de amigos</h2><div id="lista">Cargando...</div></div><div class="card"><h2>✅ Mis amigos</h2><div id="misAmigos">Cargando...</div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js?v=99"></script><script>
+let todos=[]; async function cargar(){ let yo=getUser(); let {data:users}=await supabaseClient.from('usuarios').select('*').order('creado_en',{ascending:false}).limit(50); todos=users||[]; let {data:amigos}=await supabaseClient.from('amigos').select('*').eq('usuario',yo?.usuario||''); let ids=(amigos||[]).map(a=>a.amigo); document.getElementById('misAmigos').innerHTML=!ids.length?'<p>Sin amigos aún</p>':todos.filter(u=>ids.includes(u.usuario)).map(u=>`<div class="flex" style="margin-bottom:10px"><img class="avatar" src="${u.foto_perfil||'https://via.placeholder.com/100'}"><div style="flex:1"><b>${u.nombres||u.usuario} ${u.apellidos||''}</b><br><small>📍 ${u.direccion||''}</small></div><button class="btn2" onclick="ir('chat.html?u=${u.usuario}')">💬 Mensaje</button></div>`).join(''); mostrar(todos.filter(u=>u.usuario!==yo?.usuario)); if(yo){let f=todos.find(u=>u.usuario===yo.usuario); if(f&&f.foto_perfil)document.getElementById('topAvatar').src=f.foto_perfil;} }
+function mostrar(lista){ document.getElementById('lista').innerHTML=!lista.length?'<p>Sin sugerencias</p>':lista.map(u=>`<div class="flex" style="margin-bottom:12px"><img class="avatar" src="${u.foto_perfil||'https://via.placeholder.com/100'}"><div style="flex:1;min-width:0"><b>${u.nombres||u.usuario} ${u.apellidos||''}</b><br><small>@${u.usuario} • 📍 ${u.direccion||'Perú'}</small><br><small>${u.bio||''}</small></div><button class="btn" onclick="agregar('${u.usuario}',this)">+ Agregar</button></div>`).join(''); }
+async function agregar(usuario,btn){ let yo=getUser();if(!yo)return ir('login.html'); let {error}=await supabaseClient.from('amigos').insert([{usuario:yo.usuario,amigo:usuario}]); if(error)return alert('Ya es tu amigo'); btn.innerText='✓ Amigo'; cargar(); }
+function buscarAmigo(q){ if(!q)return mostrar(todos); mostrar(todos.filter(u=>(u.nombres||'').toLowerCase().includes(q.toLowerCase())||u.usuario.toLowerCase().includes(q.toLowerCase()))); }
 cargar();
-</script>
-</body></html> 
+</script></body></html>
