@@ -1,68 +1,47 @@
 <!DOCTYPE html>
 <html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Manguito Red - Red Social</title>
-<link rel="stylesheet" href="style.css">
-</head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Manguito Red</title><link rel="stylesheet" href="style.css"></head>
 <body>
-
 <header>
 <img src="logo.png" class="logo" onclick="ir('index.html')">
 <input placeholder="🔍 Buscar en Manguito Red" oninput="buscar(this.value)">
 <div class="flex">
 <div class="topBtn" onclick="ir('index.html')">🏠</div>
-<div class="topBtn" onclick="ir('chat.html')">💬<b id="msgBadge" class="hidden">1</b></div>
-<div class="topBtn" onclick="ir('notificaciones.html')">🔔<b id="notiBadge" class="hidden">1</b></div>
+<div class="topBtn" onclick="ir('reels.html')">🎬</div>
+<div class="topBtn" onclick="ir('marketplace.html')">🛒</div>
+<div class="topBtn" onclick="ir('chat.html')">💬</div>
+<div class="topBtn" onclick="ir('notificaciones.html')">🔔</div>
 <img id="topAvatar" class="avatar" onclick="ir('perfil.html')" src="https://via.placeholder.com/100">
 </div>
 </header>
-
 <div class="wrap">
-<!-- IZQUIERDA COMO FACEBOOK -->
 <div class="sidebar">
 <div onclick="ir('perfil.html')">👤 Mi Perfil</div>
-<div onclick="ir('chat.html')">💬 Messenger - Mensajes</div>
-<div onclick="ir('marketplace.html')">🛒 Marketplace</div>
-<div onclick="ir('index.html')">🧑‍🔧 Trabajos</div>
-<div onclick="ir('perfil.html')">⭐ Guardados</div>
-<div onclick="ir('login.html')">⚙️ Configuración</div>
+<div onclick="ir('chat.html')">💬 Messenger</div>
+<div onclick="ir('marketplace.html')">🛒 Marketplace - Todo lo que se vende</div>
+<div onclick="ir('trabajos.html')">🧑‍🔧 Trabajos - Todo lo que se ofrece</div>
+<div onclick="ir('reels.html')">🎬 Reels - Videos cortos</div>
+<div onclick="ir('amigos.html')">👥 Amigos - Solicitudes</div>
 </div>
-
-<!-- CENTRO FEED -->
 <div class="feed">
-<!-- HISTORIAS COMO INSTAGRAM -->
 <div class="card">
-<div class="stories" id="stories">Cargando historias...</div>
+<div class="flex"><b>📸 Historias</b><button class="btn2" onclick="ir('publicar.html')">+ Crear historia</button></div>
+<div class="stories" id="stories">Cargando...</div>
 </div>
-
-<!-- PUBLICAR COMO FACEBOOK -->
 <div class="card">
-<div class="flex">
-<img id="miAvatar" class="avatar" onclick="ir('perfil.html')">
-<input placeholder="¿Qué estás pensando?" onclick="ir('publicar.html')" readonly style="background:#f0f2f5;border-radius:20px;cursor:pointer">
-</div>
+<div class="flex"><img id="miAvatar" class="avatar"><input placeholder="¿Qué estás pensando?" onclick="ir('publicar.html')" readonly style="background:#f0f2f5;border-radius:20px;cursor:pointer"></div>
 <div class="flex" style="margin-top:10px;border-top:1px solid #eee;padding-top:10px">
 <div class="likeBtn" onclick="ir('publicar.html')">📷 Foto / Video</div>
-<div class="likeBtn" onclick="ir('publicar.html')">🧑‍🔧 Trabajo</div>
+<div class="likeBtn" onclick="ir('trabajos.html')">🧑‍🔧 Trabajo</div>
 <div class="likeBtn" onclick="ir('marketplace.html')">🛒 Vender</div>
 </div>
 </div>
-
 <div id="feed">Cargando...</div>
 </div>
-
-<!-- DERECHA COMO TWITTER -->
 <div class="right">
-<div class="card"><h3>Tendencias en Manguito</h3><p>#PintorTrujillo<br>#AlbañilLima<br>#SeVendeMoto<br>#TrabajosPeru</p></div>
-<div class="card"><h3>Contactos - Messenger</h3><div id="contactos">Cargando...</div></div>
+<div class="card"><h3>🔥 Tendencias</h3><p>#PintorTrujillo<br>#AlbañilLima<br>#SeVendeMoto<br>#TrabajosPeru</p></div>
+<div class="card"><h3>💬 Contactos - Messenger</h3><div id="contactos"></div></div>
 </div>
-
 </div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js"></script>
-<script src="index.js"></script>
-</body>
-</html>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="index.js"></script>
+</body></html>
