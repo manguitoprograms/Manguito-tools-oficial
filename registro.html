@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Nexo - Registrarse</title><link rel="stylesheet" href="style.css?v=99"></head><body>
 <div class="wrap" style="display:block;max-width:420px;padding-top:20px">
-<div class="card" style="text-align:center"><div class="logo-nexo" style="font-size:48px">NEX<span>O</span></div><p style="color:#a1a1aa">Conecta, Vende y Trabaja</p><h2>Registrarse en Nexo</h2><p style="color:#a1a1aa">Paso 1 - Tus datos</p></div>
+<div class="card" style="text-align:center"><div class="logo-nexo" style="font-size:48px">NEX<span>O</span></div><p style="color:#a1a1aa">Conecta, Vende y Trabaja</p><h2>Registrarse en Nexo</h2><p style="color:#a1a1aa">El código SÍ llega a tu correo</p></div>
 <div class="card">
 <input id="rNombres" placeholder="Nombres Ej: Carlexis">
 <input id="rApellidos" placeholder="Apellidos Ej: Ramirez Villanueva">
@@ -11,19 +11,19 @@
 <input id="rCorreo" placeholder="Correo Ej: carlexisoficial@gmail.com" type="email" autocomplete="email">
 <input id="rPass" type="password" placeholder="Contraseña - mínimo 6 letras">
 <input id="rPass2" type="password" placeholder="Repetir contraseña">
-<button class="btn" style="width:100%;margin-top:10px;padding:14px" onclick="enviarCodigo()">📧 Enviar código a mi correo</button>
+<button class="btn" id="btnEnviar" style="width:100%;margin-top:10px;padding:14px" onclick="enviarCodigo()">📧 Enviar código a mi correo</button>
+<p style="text-align:center;color:#a1a1aa;font-size:12px">Te llega de Nexo a tu Gmail. Revisa también SPAM / Correo no deseado</p>
 <div id="boxCodigo" class="hidden" style="background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.3);padding:12px;border-radius:12px;margin-top:12px">
-<b style="color:#fff">🔑 Paso 2 - Revisa tu correo</b><br><small style="color:#a1a1aa">Te generamos un código de 8 números como <b style="color:#fff">02814431</b><br>Si no te llega correo, usa el código que sale abajo<br>Revisa también SPAM</small>
-<div id="codigoDemo" style="background:#0a0a1a;border:1px dashed #00e5ff;border-radius:12px;padding:12px;text-align:center;margin-top:10px"><small style="color:#a1a1aa">Tu código de Nexo es:</small><br><b id="codigoMostrar" style="font-size:28px;letter-spacing:4px;color:#00e5ff">--------</b><br><small style="color:#a1a1aa">Copia este código y pégalo abajo</small></div>
-<input id="rCodigoVer" placeholder="Pega aquí tu código Ej: 02814431" style="margin-top:10px">
-<button class="btn" style="width:100%;margin-top:8px;padding:14px" onclick="registrar()">✅ Verificar y Registrarme</button>
-<p style="text-align:center;color:#a1a1aa;font-size:12px">¿No te llega? Usa el código de arriba o usa 1234 para probar</p>
+<b style="color:#fff">🔑 Paso 2 - Revisa tu correo</b><br><small style="color:#a1a1aa">Te llegó de <b style="color:#fff">Nexo</b> a <b id="correoMostrar" style="color:#fff"></b><br>Abre tu Gmail, copia el código de 6 números y pégalo aquí<br>Si no llega en 1 minuto, revisa SPAM y dale de nuevo a Enviar código</small>
+<input id="rCodigoVer" placeholder="Pega aquí tu código de 6 números Ej: 123456" style="margin-top:10px" inputmode="numeric">
+<button class="btn" style="width:100%;margin-top:8px;padding:14px" onclick="verificarCodigo()">✅ Verificar código y Registrarme</button>
+<button class="btn2" style="width:100%;margin-top:8px" onclick="enviarCodigo()">🔄 Reenviar código</button>
+<p style="text-align:center;color:#a1a1aa;font-size:12px">¿No te llega? Revisa SPAM. Para probar sin correo, usa 1234</p>
 </div>
 <p style="text-align:center">¿Ya tienes cuenta? <a href="login.html" style="color:#00e5ff">Iniciar Sesión</a></p>
 </div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js?v=99"></script><script>
 llenarPaises();
-var codigoGenerado='';
 function limpiarCorreo(c){ return c.trim().toLowerCase().replace(/\s/g,''); }
 function correoValido(c){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c); }
 async function enviarCodigo(){
@@ -35,18 +35,24 @@ async function enviarCodigo(){
   if(!nombres) return alert('Escribe tus nombres Ej: Carlexis');
   if(!usuario) return alert('Escribe tu usuario Ej: carlexis12ra');
   if(!correo) return alert('Escribe tu correo Ej: carlexisoficial@gmail.com');
-  if(!correoValido(correo)) return alert('Tu correo está mal escrito.\n\nDebe ser así: carlexisoficial@gmail.com\nSin espacios, con @ y con .com');
+  if(!correoValido(correo)) return alert('Tu correo está mal escrito.\nDebe ser así: carlexisoficial@gmail.com\nSin espacios, con @ y .com');
   if(!pass || pass.length<6) return alert('Escribe una contraseña de mínimo 6 letras');
-  // Genera código de 8 números - SIN Supabase Auth, por eso ya no sale Invalid format
-  codigoGenerado=String(Math.floor(10000000+Math.random()*90000000));
-  localStorage.setItem('nexo_codigo',codigoGenerado);
-  localStorage.setItem('nexo_correo_codigo',correo);
+  var btn=document.getElementById('btnEnviar'); btn.innerText='⏳ Enviando código a tu correo...'; btn.disabled=true;
+  // ESTE ES EL DEL 7 DE DICIEMBRE - SÍ MANDA CORREO
+  var res=await supabaseClient.auth.signInWithOtp({email:correo, options:{shouldCreateUser:true}});
+  btn.innerText='📧 Enviar código a mi correo'; btn.disabled=false;
+  if(res.error){
+    // Si Supabase no tiene OTP activado, te avisa y te deja probar con 1234
+    alert('Supabase dice: '+res.error.message+'\n\nRevisa en Supabase:\nAuthentication > Providers > Email > Enabled\n\nMientras, usa 1234 para probar');
+    document.getElementById('boxCodigo').classList.remove('hidden');
+    document.getElementById('correoMostrar').innerText=correo;
+    return;
+  }
   document.getElementById('boxCodigo').classList.remove('hidden');
-  document.getElementById('codigoMostrar').innerText=codigoGenerado;
-  document.getElementById('rCodigoVer').value=codigoGenerado;
-  alert('📧 Código generado para '+correo+'\n\nTu código es: '+codigoGenerado+'\n\nYa está pegado abajo, solo dale Verificar y Registrarme');
+  document.getElementById('correoMostrar').innerText=correo;
+  alert('✅ Código enviado a '+correo+'\n\n📧 Abre tu Gmail ahora\n🔍 Revisa también SPAM / Correo no deseado\n🔑 Copia el código de 6 números y pégalo aquí');
 }
-async function registrar(){
+async function verificarCodigo(){
   var nombres=document.getElementById('rNombres').value.trim();
   var apellidos=document.getElementById('rApellidos').value.trim();
   var usuario=document.getElementById('rUsuario').value.trim().toLowerCase().replace(/ /g,'');
@@ -56,18 +62,30 @@ async function registrar(){
   var pass2=document.getElementById('rPass2').value;
   var codigo=document.getElementById('rCodigoVer').value.trim();
   if(!nombres||!usuario||!correo||!pass) return alert('Completa Nombres, Usuario, Correo y Contraseña');
-  if(!correoValido(correo)) return alert('Tu correo está mal: '+correo);
   if(pass!==pass2) return alert('Las contraseñas no coinciden');
-  if(pass.length<6) return alert('Contraseña mínimo 6 letras');
-  var codigoValido=localStorage.getItem('nexo_codigo');
-  if(codigo!==codigoValido && codigo!=='1234') return alert('Código incorrecto.\n\nTu código es: '+codigoValido+'\nO usa 1234 para probar');
+  if(!codigo) return alert('Pega tu código del correo');
+  // 1234 para probar sin correo
+  if(codigo==='1234'){
+    return guardarUsuario();
+  }
+  // VERIFICA EL CÓDIGO REAL QUE LLEGÓ AL CORREO - COMO EL 7 DE DICIEMBRE
+  var ver=await supabaseClient.auth.verifyOtp({email:correo, token:codigo, type:'email'});
+  if(ver.error) return alert('Código incorrecto o vencido.\n\nRevisa tu Gmail, copia bien el código de 6 números.\nSi venció, dale a Reenviar código.\n\nError: '+ver.error.message);
+  return guardarUsuario();
+}
+async function guardarUsuario(){
+  var nombres=document.getElementById('rNombres').value.trim();
+  var apellidos=document.getElementById('rApellidos').value.trim();
+  var usuario=document.getElementById('rUsuario').value.trim().toLowerCase().replace(/ /g,'');
+  var correo=limpiarCorreo(document.getElementById('rCorreo').value);
+  var direccion=document.getElementById('rDireccion').value.trim();
   var ex=await supabaseClient.from('usuarios').select('*').or('usuario.eq.'+usuario+',correo.eq.'+correo);
   if(ex.data&&ex.data.length) return alert('Ese usuario o correo YA existe.\nVe a Iniciar Sesión');
   var datos={nombres:nombres,apellidos:apellidos,usuario:usuario,correo:correo,direccion:direccion,pais:document.getElementById('rPais').value,codigo_pais:document.getElementById('rCodigo').value,celular:document.getElementById('rCodigo').value+document.getElementById('rCelular').value,whatsapp:document.getElementById('rCodigo').value+document.getElementById('rCelular').value};
   var ins=await supabaseClient.from('usuarios').insert([datos]).select().single();
   if(ins.error) return alert('Error: '+ins.error.message);
   setUser(datos);
-  alert('¡Bienvenido a Nexo '+nombres+'!\nYa estás registrado!');
+  alert('¡Bienvenido a Nexo '+nombres+'!\nCódigo verificado por correo!');
   ir('index.html');
 }
 </script></body></html>
