@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Trabajos</title><link rel="stylesheet" href="style.css?v=99"></head>
+<body>
+<header><img src="logo.png" class="logo" onclick="ir('index.html')"><input placeholder="🔍 Buscar trabajo Ej: pintor, albañil" oninput="filtrar(this.value)"><div class="flex"><div class="topBtn" onclick="ir('index.html')">🏠</div><button class="btn" onclick="ir('publicar.html')">+ Publicar Trabajo</button></div></header>
+<div class="wrap" style="display:block;max-width:700px">
+<div class="card"><h2>🧑‍🔧 Trabajos cerca de ti</h2><div class="flex" style="flex-wrap:wrap"><button class="btn2" onclick="filtrar('')">Todos</button><button class="btn2" onclick="filtrar('pintor')">🎨 Pintor</button><button class="btn2" onclick="filtrar('albañil')">🧱 Albañil</button><button class="btn2" onclick="filtrar('gasfitero')">🔧 Gasfitero</button><button class="btn2" onclick="filtrar('electricista')">⚡ Electricista</button><button class="btn2" onclick="filtrar('carpintero')">🪵 Carpintero</button></div></div>
+<div id="lista">Cargando...</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js?v=99"></script>
+<script>
+let todos=[];
+async function cargar(){
+  let {data:users}=await supabaseClient.from('usuarios').select('*');
+  let map={};(users||[]).forEach(u=>map[u.usuario]=u);
+  let {data}=await supabaseClient.from('publicaciones').select('*').order('creado_en',{ascending:false}).limit(50);
+  todos=(data||[]).map(p=>({...p,_user:map[p.usuario]||{}}));
+  mostrar(todos);
+}
+function mostrar(lista){
+  document.getElementById('lista').innerHTML=!lista.length?'<div class="card">Sin trabajos - ¡Sé el primero en publicar!</div>':lista.map(p=>{
+    let u=p._user;
+    let fotos=p.foto_url?p.foto_url.split(',').filter(f=>f):[];
+    return `<div class="card"><div class="flex"><img class="avatar" src="${u.foto_perfil||'https://via.placeholder.com/100'}" onclick="ir('perfil.html?u=${p.usuario}')"><div style="flex:1"><b>${u.nombres||p.usuario} ${u.apellidos||''}</b><br><small>@${p.usuario} • 📍 ${p.ubicacion||''}</small></div><span class="badge">🧑‍🔧 Trabajo</span></div><p style="margin:10px 0">${p.descripcion||p.titulo||''}</p>${fotos.length?`<img class="postImg" src="${fotos[0]}" onclick="window.open('${fotos[0]}')">`:''}<div class="flex" style="margin-top:10px"><button class="btn" style="flex:1" onclick="ir('chat.html?u=${p.usuario}')">💬 Contratar / Mensaje</button><button class="btn2" onclick="ir('perfil.html?u=${p.usuario}')">👤 Ver Perfil</button></div></div>`;
+  }).join('');
+}
+function filtrar(q){if(!q)return mostrar(todos);mostrar(todos.filter(p=>(p.descripcion||'').toLowerCase().includes(q.toLowerCase())||(p.titulo||'').toLowerCase().includes(q.toLowerCase())||(p.ubicacion||'').toLowerCase().includes(q.toLowerCase())));}
+cargar();
+</script>
+</body></html>
